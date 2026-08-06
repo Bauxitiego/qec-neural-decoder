@@ -20,6 +20,7 @@ is attributable to structure rather than amount.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -42,8 +43,10 @@ RUNS = Path(__file__).resolve().parent.parent / "runs"
 
 DISTANCES = (3, 5)
 P = 0.003
-N_TRAIN, N_VAL, N_TEST = 120_000, 30_000, 300_000
-EPOCHS = 8
+N_TRAIN = int(os.environ.get("QEC_N_TRAIN", 120_000))
+N_VAL = int(os.environ.get("QEC_N_VAL", 30_000))
+N_TEST = int(os.environ.get("QEC_N_TEST", 300_000))
+EPOCHS = int(os.environ.get("QEC_EPOCHS", 8))
 
 
 def mwpm_errors(dem: stim.DetectorErrorModel, dets: np.ndarray, obs: np.ndarray) -> int:

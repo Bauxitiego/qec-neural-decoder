@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import sys
 import time as timing
 from dataclasses import asdict, dataclass
@@ -31,8 +32,15 @@ from models import build  # noqa: E402
 RUNS = Path(__file__).resolve().parent.parent / "runs"
 CHECKPOINTS = Path(__file__).resolve().parent.parent / "checkpoints"
 
-N_TRAIN, N_VAL, N_TEST = 120_000, 30_000, 300_000
-BATCH, EPOCHS, LR = 1024, 8, 2e-3
+# Budget is environment-configurable so the same code can run a laptop-sized sweep and a
+# GPU-sized one without editing source. The defaults are the laptop values; they are too
+# small at distance 5, which src/budget_probe.py measures rather than assumes.
+N_TRAIN = int(os.environ.get("QEC_N_TRAIN", 120_000))
+N_VAL = int(os.environ.get("QEC_N_VAL", 30_000))
+N_TEST = int(os.environ.get("QEC_N_TEST", 300_000))
+BATCH = int(os.environ.get("QEC_BATCH", 1024))
+EPOCHS = int(os.environ.get("QEC_EPOCHS", 8))
+LR = float(os.environ.get("QEC_LR", 2e-3))
 
 
 @dataclass
