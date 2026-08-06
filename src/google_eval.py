@@ -196,6 +196,11 @@ def main() -> None:
             "logical_error_rate": t_err / len(te), "ci_low": lo, "ci_high": hi,
         })
 
+        # Free per-experiment arrays and the MPS cache before the next config.
+        del tr, va, te, adj
+        if device.type == "mps":
+            torch.mps.empty_cache()
+
         RUNS.mkdir(exist_ok=True)
         (RUNS / "google_device.json").write_text(json.dumps(rows, indent=2))
         print()

@@ -150,6 +150,18 @@ def train_one(
     threshold, _ = choose_threshold(probabilities(model, va, device), va.y)
     errors = evaluate(model, te, device, threshold)
     lo, hi = wilson_interval(errors, len(te))
+
+    # Release the model and empty the MPS cache before returning. On Apple Silicon GPU
+    # memory is system memory, and PyTorch's MPS allocator caches aggressively without
+    # releasing between runs. Sweeping 24 configurations without this grew one process to
+    # 17GB on a 16GB machine and put it into swap, which slowed everything down far more
+    # than the models themselves cost.
+    del model, best_state, x_all, y_all
+    if device.type == "mps":
+        torch.mps.empty_cache()
+    elif device.type == "cuda":
+        torch.cuda.empty_cache()
+
     return Result(
         model=name, d=cfg.distance, p=cfg.p, regime=regime, shots=len(te), errors=errors,
         logical_error_rate=errors / len(te), ci_low=lo, ci_high=hi,

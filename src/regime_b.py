@@ -112,6 +112,11 @@ def main() -> None:
                 print(f"     {name:<8} {r.logical_error_rate:.5f} "
                       f"[{r.ci_low:.5f}, {r.ci_high:.5f}]  {r.train_seconds:>6.1f}s")
 
+            # Free per-experiment arrays and the MPS cache before the next config.
+            del tr, va, te, adj
+            if device.type == "mps":
+                torch.mps.empty_cache()
+
             RUNS.mkdir(exist_ok=True)
             (RUNS / "regime_b.json").write_text(json.dumps(rows, indent=2))
             print()
