@@ -53,7 +53,16 @@ class Result:
 
 
 def pick_device() -> torch.device:
-    return torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+    """CUDA first, then Apple's MPS, then CPU.
+
+    The CUDA branch matters: without it this silently runs on CPU in Colab, which is slower
+    than the laptop it was meant to offload from and gives no sign that anything is wrong.
+    """
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+    if torch.backends.mps.is_available():
+        return torch.device("mps")
+    return torch.device("cpu")
 
 
 @torch.no_grad()

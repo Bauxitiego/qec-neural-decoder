@@ -200,6 +200,8 @@ def main() -> None:
         del tr, va, te, adj
         if device.type == "mps":
             torch.mps.empty_cache()
+        elif device.type == "cuda":
+            torch.cuda.empty_cache()
 
         RUNS.mkdir(exist_ok=True)
         (RUNS / "google_device.json").write_text(json.dumps(rows, indent=2))
