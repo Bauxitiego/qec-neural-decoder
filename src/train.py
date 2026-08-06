@@ -29,6 +29,7 @@ from dataset import Split, detector_graph, make_dataset  # noqa: E402
 from models import build  # noqa: E402
 
 RUNS = Path(__file__).resolve().parent.parent / "runs"
+CHECKPOINTS = Path(__file__).resolve().parent.parent / "checkpoints"
 
 N_TRAIN, N_VAL, N_TEST = 120_000, 30_000, 300_000
 BATCH, EPOCHS, LR = 1024, 8, 2e-3
@@ -151,11 +152,33 @@ def train_one(
     errors = evaluate(model, te, device, threshold)
     lo, hi = wilson_interval(errors, len(te))
 
-    # Release the model and empty the MPS cache before returning. On Apple Silicon GPU
-    # memory is system memory, and PyTorch's MPS allocator caches aggressively without
-    # releasing between runs. Sweeping 24 configurations without this grew one process to
-    # 17GB on a 16GB machine and put it into swap, which slowed everything down far more
-    # than the models themselves cost.
+    # Save the trained weights. Without this a sweep produces numbers and nothing you can
+    # publish, share, or rerun without retraining from scratch. The decision threshold and
+    # the padding mask travel with the weights, because a checkpoint that needs either of
+    # them reconstructed by hand is not really reusable.
+    CHECKPOINTS.mkdir(parents=True, exist_ok=True)
+    torch.save(
+        {
+            "state_dict": {k: v.cpu() for k, v in model.state_dict().items()},
+            "architecture": name,
+            "time_steps": int(time_steps),
+            "width": int(width),
+            "mask": tr.mask,
+            "threshold": float(threshold),
+            "distance": cfg.distance,
+            "rounds": cfg.rounds,
+            "p": cfg.p,
+            "regime": regime,
+            "logical_error_rate": errors / len(te),
+            "params": params,
+        },
+        CHECKPOINTS / f"{name}_{regime}_{cfg.label}.pt",
+    )
+
+    # Release the model and empty the accelerator cache before returning. On Apple Silicon
+    # GPU memory is system memory, and PyTorch's MPS allocator caches aggressively without
+    # releasing between runs. Sweeping without this grew one process to 17GB on a 16GB
+    # machine and drove it into swap, where it stalled entirely.
     del model, best_state, x_all, y_all
     if device.type == "mps":
         torch.mps.empty_cache()
@@ -175,7 +198,25 @@ def run(configs: list[Config], architectures: list[str], regime: str,
     device = pick_device()
     print(f"device {device}   train {N_TRAIN:,}  val {N_VAL:,}  test {N_TEST:,}\n")
 
+    # Resume. A sweep that dies at run 21 of 24 should not restart from zero, and on a
+    # memory-constrained machine that is not hypothetical: the first attempt at this sweep
+    # was killed after thrashing into swap. Configurations with a full set of architectures
+    # already recorded are skipped.
     results: list[Result] = []
+    existing = RUNS / out_name
+    if existing.exists():
+        for row in json.loads(existing.read_text()):
+            results.append(Result(**row))
+        have: dict[tuple, set[str]] = {}
+        for r in results:
+            have.setdefault((r.d, r.p, r.regime), set()).add(r.model)
+        skipped = [c for c in configs
+                   if have.get((c.distance, c.p, regime), set()) >= set(architectures)]
+        if skipped:
+            print(f"resuming: {len(results)} results found, skipping {len(skipped)} "
+                  f"complete configs\n")
+        configs = [c for c in configs if c not in skipped]
+
     for cfg in configs:
         circuit = circuit_fn(cfg) if circuit_fn else None
         tr, va, te = make_dataset(cfg, N_TRAIN, N_VAL, N_TEST, circuit)

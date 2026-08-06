@@ -56,7 +56,7 @@ series of parity-check measurements. The label is whether the logical qubit ende
 from datasets import load_dataset
 import numpy as np
 
-ds = load_dataset("<your-username>/surface-code-syndromes")
+ds = load_dataset("Bauxitiego/surface-code-syndromes")
 row = ds["train"][0]
 syndrome = np.array(row["syndrome"], np.uint8).reshape(row["time_steps"], row["width"])
 label = row["label"]
