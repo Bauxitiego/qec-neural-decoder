@@ -223,4 +223,58 @@ if __name__ == "__main__":
     fig_syndrome()
     fig_matching_graph()
     fig_model_mismatch()
+    fig_results()
     print(f"\nwrote to {FIGS}")
+
+
+def fig_results() -> None:
+    """The two figures post 3 is built around: the crossover and the budget curve."""
+    import json
+    res = json.loads((Path(__file__).resolve().parent.parent / "runs" / "RESULTS.json").read_text())
+    probe = json.loads((Path(__file__).resolve().parent.parent / "runs" / "budget_probe.json").read_text())
+
+    order = ["s0_x0", "s1_x0", "s1.75_x0", "s0_x0.0005", "s1_x0.0005", "s1.75_x0.0015"]
+    labels = ["uniform", "spread\n1.0", "spread\n1.75", "crosstalk", "spread +\ncrosstalk",
+              "strong\nboth"]
+    rows = {r["noise"]: r for r in res["regime_b"] if r["d"] == 3}
+    xs = [i for i, n in enumerate(order) if n in rows]
+    true = [rows[order[i]]["mwpm_true"] for i in xs]
+    mis = [rows[order[i]]["mwpm_misspecified"] for i in xs]
+    net = [rows[order[i]][rows[order[i]]["best_neural"]] for i in xs]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4))
+    ax1.plot(xs, mis, "s-", color=FIRED, label="matching, wrong noise model", ms=7)
+    ax1.plot(xs, true, "o-", color=TEAL, label="matching, true noise model", ms=7)
+    ax1.plot(xs, net, "^--", color=ACCENT, label="neural decoder (no model)", ms=8)
+    ax1.set_xticks(xs); ax1.set_xticklabels([labels[i] for i in xs], fontsize=8)
+    ax1.set_ylabel("logical error rate")
+    ax1.set_title("Distance 3, total noise identical across every point", fontsize=10)
+    ax1.legend(frameon=False, fontsize=9)
+    ax1.grid(alpha=0.25, axis="y")
+
+    # Colour encodes distance, which is the variable that matters here; marker encodes
+    # architecture. A first version coloured by architecture and left distance to line style,
+    # which made the legend unreadable at print size.
+    for d, colour in ((3, TEAL), (5, FIRED)):
+        for arch, mark in (("mlp", "o"), ("convgru", "s")):
+            pts = sorted([r for r in probe if r["d"] == d and r["arch"] == arch],
+                         key=lambda r: r["n_train"])
+            if pts:
+                ax2.plot([r["n_train"] for r in pts], [r["ratio_to_mwpm"] for r in pts],
+                         marker=mark, ls="-", color=colour, ms=6,
+                         label=f"distance {d}, {arch}")
+    ax2.axhline(1.0, color=INK, lw=0.8, ls=":")
+    ax2.text(1.3e5, 1.08, "parity with matching", fontsize=8, color=INK)
+    ax2.set_xscale("log"); ax2.set_yscale("log")
+    ax2.set_xlabel("training shots"); ax2.set_ylabel("error rate / matching")
+    ax2.set_title("Distance 5 is still improving where distance 3 has stopped", fontsize=10)
+    ax2.legend(frameon=False, fontsize=8)
+    ax2.grid(alpha=0.25, which="both")
+
+    for ax in (ax1, ax2):
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(FIGS / "results.png", dpi=160, bbox_inches="tight")
+    plt.close(fig)
+    print("  results.png")

@@ -67,16 +67,25 @@ def card(res: dict, username: str) -> str:
         rows = json.loads(probe.read_text())
         d5 = [r for r in rows if r["d"] == 5 and r["arch"] == "mlp"]
         if d5:
-            budget = "\n\n### The distance-5 numbers are budget-limited\n\n" + table(
+            budget = table(
                 ["training shots", "epochs", "logical error rate", "vs MWPM"],
                 [[f"{r['n_train']:,}", str(r["epochs"]), f"{r['logical_error_rate']:.5f}",
                   f"{r['ratio_to_mwpm']:.1f}x"] for r in d5],
             ) + (
-                "\n\nThe main sweep trains at the smallest budget above. At distance 5 that is "
-                "not enough, and the curve had not flattened at the largest budget tested. "
-                "Read the distance-5 rows as a statement about training budget, not about "
-                "architecture."
+                "\n\nThe sweep above ran at 400,000 shots and 12 epochs, between the first "
+                "two rows. At distance 3 the networks saturate by the second row and settle "
+                "slightly under matching. At distance 5 they are still improving at the "
+                "largest budget tested, going 12.1x to 5.4x to 3.3x without flattening.\n\n"
+                "So the distance-5 numbers are a statement about how long I trained. "
+                "Read them as an architecture result and you will draw the wrong "
+                "conclusion, which is the whole reason this section is here."
             )
+
+    d3_gap = ""
+    b_rows_d3 = [r for r in res["regime_b"] if r["d"] == 3 and r.get("mismatch_penalty")]
+    if b_rows_d3:
+        worst = max(b_rows_d3, key=lambda r: r["mismatch_penalty"])
+        d3_gap = f"{worst['mismatch_penalty']:.2f}x"
 
     return f"""---
 license: mit
@@ -93,18 +102,21 @@ datasets:
 
 # Neural decoders for the surface code
 
-Trained decoders from a study of **when learned decoders beat minimum-weight perfect
-matching, and why**. Three architectures (MLP, convolutional-recurrent, graph neural network)
-held within 1.2x of each other on parameter count and trained under an identical budget.
+Weights from a study of when learned decoders beat minimum-weight perfect matching, and why.
+Anyone can train a network to decode a surface code; that has been done since 2017. The
+question here is narrower. Matching is near-optimal when its noise model is right, so the
+only place a learned decoder can win is where that model is wrong. This measures how much it
+wins by, and at what point it stops.
 
-The interesting result is not that a network can decode. It is where matching stops being
-near-optimal.
+Three architectures, all within 1.2x of each other on parameter count and given identical
+optimiser, schedule and step budget. Comparing a big model to a small one, or one tuned
+harder than another, measures capacity or patience rather than architecture.
 
-## What the checkpoints contain
+## Using a checkpoint
 
-Each `.pt` file carries the weights, the decision threshold chosen on validation, the padding
-mask, and the configuration it was trained for. A checkpoint that needs the threshold or mask
-reconstructed by hand is not reusable, so they travel together.
+Weights, the decision threshold picked on validation, and the padding mask all travel in the
+same file. A checkpoint that makes you reconstruct the threshold by hand is not really
+reusable.
 
 ```python
 import torch
@@ -112,44 +124,73 @@ ckpt = torch.load("mlp_A_d3_r3_p0.003.pt", weights_only=False)
 print(ckpt["architecture"], ckpt["distance"], ckpt["p"], ckpt["logical_error_rate"])
 ```
 
-Model definitions are in the repo: [github.com/{username}/qec-neural-decoder](https://github.com/{username}/qec-neural-decoder).
+Model definitions live in [github.com/{username}/qec-neural-decoder](https://github.com/{username}/qec-neural-decoder).
+Filenames encode architecture, regime, distance, rounds and physical error rate.
 
-## Regime A: uniform noise, the control
+## The result
 
-Matching's noise model is correct here, so matching is near-optimal and is expected to win.
-
-{table(["d", "p", "trivial", "MWPM", "best neural", "arch", "winner"], a_rows) if a_rows else "_pending_"}
-{budget}
-
-## Regime B: correlated noise, total noise held constant
-
-Per-qubit error rates and neighbour crosstalk, with the base rate scaled down so mean
-detection-event density matches regime A. Only the *structure* of the noise changes, not the
-amount. "MWPM true" is given the real noise model; "MWPM mis-specified" is given the uniform
-one, which is the realistic case on hardware where calibration is imperfect.
+Regime B holds total noise constant and varies only its structure: the base error rate is
+scaled down by bisection until detection-event density matches the uniform control, so a
+"correlated noise" arm cannot secretly be a "more noise" arm. Matching is run twice, once
+with the true noise model and once with the uniform one it would actually have on hardware.
 
 {table(["d", "noise", "MWPM true", "MWPM mis-spec", "penalty", "best neural", "vs mis-spec"], b_rows) if b_rows else "_pending_"}
 
+At distance 3 the networks track true-model matching and beat the mis-specified version by up
+to {d3_gap}. Two rows are worth reading closely. Per-qubit rate spread on its own barely
+costs matching anything, around 1.01x, because a mis-weighted graph is still roughly the
+right graph. Crosstalk costs it 1.85x, because correlated errors have no edge to live on.
+Rate variation is survivable; correlation is not.
+
+At distance 5 matching wins every row. The next section is why.
+
+## Why distance 5 loses
+
+{budget or "_probe pending_"}
+
+## Regime A: uniform noise
+
+The control. Matching's model is exactly right here, so it should win, and mostly it does.
+
+{table(["d", "p", "trivial", "MWPM", "best neural", "arch", "winner"], a_rows) if a_rows else "_pending_"}
+
+One row is not a tie: at distance 3 and p=0.01 the MLP beats matching outright with
+non-overlapping intervals. That was not the expected outcome in the regime designed to
+favour matching.
+
+The architecture ordering also flips with distance. The plain MLP is best at distance 3, the
+graph network at distance 5. The graph prior costs more than it returns until the code is
+large enough for the structure to carry information.
+
 ## Real device: Google Sycamore
 
-Evaluated on published syndrome measurements, with Google's own decoder predictions as
-baselines, so no reimplementation sits between these models and the comparison.
+Syndromes from Google's 2023 experiment, with their own published decoder predictions as
+baselines, scored on identical held-out shots. No reimplementation sits between these models
+and the comparison.
 
 {table(["d", "rounds", "trivial", "pymatching", "correlated", "best neural", "vs pymatching"], d_rows) if d_rows else "_pending_"}
 
-## Honest scope
+These lose, and the 25-round row loses badly enough to be worth stating plainly: 0.489
+against a trivial floor of 0.490 means the model learned essentially nothing. Each experiment
+has 50,000 shots, so 35,000 to train on, against a 200-detector input with a base flip rate
+near 50 percent. That is not enough supervision, and no amount of architecture fixes it.
 
-- Distance 3 and 5 only.
-- The architectures are known architectures. The measurement is the contribution.
-  State of the art is AlphaQubit (Google DeepMind, Nature 2024), trained with vastly more
-  compute on real device data.
-- Simulated noise for regimes A and B. Real hardware has leakage and drift, neither modelled.
-- The distance-5 models are budget-limited, as the table above shows.
+It is also the most practically useful thing in this repo. Simulated syndromes are free.
+Hardware shots are not, and the shot budget is what actually limits learned decoders on real
+machines.
+
+## Scope
+
+Distance 3 and 5, one code, one crosstalk model. The architectures are standard; the
+measurement is the part that is mine. State of the art is AlphaQubit from Google DeepMind,
+which used far more compute and real device data, and nothing here competes with it.
+Regimes A and B are simulated, so leakage and calibration drift are absent. The distance-5
+models remain budget-limited.
 
 ## License
 
-MIT for the code and weights. The device evaluation uses data released by Google Quantum AI
-under CC-BY-4.0; see the dataset card for attribution.
+MIT for code and weights. The device evaluation uses data released by Google Quantum AI under
+CC-BY-4.0; attribution is on the dataset card.
 """
 
 
