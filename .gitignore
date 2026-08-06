@@ -4,3 +4,5 @@ __pycache__/
 data/
 figures/
 .DS_Store
+hf_dataset/*.parquet
+hf_dataset/manifest.json
