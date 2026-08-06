@@ -8,12 +8,42 @@ correct, so the interesting variable is what happens when it is not. Real device
 per-qubit variation and crosstalk. Matching decodes on a graph of independent single-error
 edges and structurally cannot represent that. This measures the resulting gap.
 
-## Result in one line
+## Status
 
-Under uniform noise, matching wins. Under correlated noise **at the same total error rate**,
-a learned decoder overtakes matching given a realistically mis-specified noise model.
+**Infrastructure complete and validated. Final results not in yet.**
 
-See `notes/RESULTS.md` for the numbers and `figures/regime_b_gap.png` for the figure.
+| Stage | State |
+|---|---|
+| Circuits, sampling, data pipeline | Done |
+| MWPM baseline, Gate 1 | Passed. Threshold reproduced between p = 0.005 and p = 0.01 |
+| Label and alignment checks, Gate 2 | Passed |
+| Three architectures, training loop | Done |
+| Regime A sweep | Running |
+| Regime B sweep | Not started |
+| Final tables and figure | Pending |
+
+The hypothesis under test is that matching wins under uniform noise and loses under
+correlated noise at matched total error rate. That is what the design predicts and what a
+small pilot suggested, but a pilot at a fraction of the training budget is not a result, and
+nothing here claims one until the full sweep lands. Run `python src/analyze.py` for whatever
+is currently measured.
+
+## What a reader from machine learning needs to know
+
+Quantum bits fail roughly once in a thousand operations. Useful computation needs error rates
+near one in 10^15, so the gap is closed by encoding one *logical* qubit across many physical
+ones and repeatedly measuring parity checks. Those checks are called the syndrome. They tell
+you something went wrong without telling you what, and they are themselves noisy.
+
+A decoder reads the syndrome and infers the error. Framed as machine learning, this is binary
+sequence classification: the input is a stack of noisy parity measurements over several time
+steps, roughly 24 to 144 binary channels here, and the output is whether the logical qubit
+flipped. Labels are exact because the simulator knows the truth.
+
+The classical decoder to beat, minimum-weight perfect matching, treats the syndrome as a graph
+and finds the lightest set of edges explaining the observed detections. It is near-optimal
+when errors are independent and its noise model is accurate. Both assumptions fail on real
+hardware, and that failure is what this project measures.
 
 ## Reproduce
 
@@ -118,3 +148,30 @@ src/analyze.py     tables, error suppression, figure
   method. State of the art is AlphaQubit, which used vastly more compute and real device data.
 - Simulated noise throughout. Real hardware noise includes leakage and drift, neither modelled
   here.
+- No real device data. Google Quantum AI has published surface code experimental data, and
+  testing against it would strengthen this considerably. Not done yet.
+
+## Related work
+
+Neural decoding of topological codes goes back to Torlai and Melko (2017) and Baireuther and
+colleagues (2018), who introduced recurrent decoders. Varsamopoulos and Chamberland extended
+the architectures. The current state of the art is AlphaQubit, from Google DeepMind and
+Google Quantum AI, published in Nature in 2024, which trained a transformer decoder on
+Sycamore data and beat matching at code distances well beyond anything here.
+
+This project is not competitive with that work and does not try to be. It is a small-scale,
+fully reproducible study of one specific question: how the learned-versus-matching gap
+responds to noise-model mismatch, with total noise held fixed.
+
+## License and citation
+
+MIT. Simulated data only, no personal or proprietary content.
+
+```bibtex
+@misc{qecneuraldecoder2026,
+  title  = {Neural decoders for the surface code under noise-model mismatch},
+  author = {Martínez-Valencia, Diego F.},
+  year   = {2026},
+  url    = {https://github.com/Bauxitiego/qec-neural-decoder}
+}
+```
