@@ -181,3 +181,53 @@ def test_regime_a_calibration_is_identity():
     circuit, scale = calibrated_circuit(CFG3, NoiseB(0.0, 0.0))
     assert scale == 1.0
     assert str(circuit) == str(build_circuit(CFG3))
+
+
+# --- google device data (skipped unless the Zenodo release is present) ------------------
+
+GOOGLE = Path(__file__).resolve().parent.parent / "data" / "google"
+needs_google = pytest.mark.skipif(
+    not (GOOGLE / "README.txt").exists(),
+    reason="run scripts/get_google_data.sh first",
+)
+
+
+@needs_google
+def test_reference_decoders_returns_counts_not_rates():
+    """Guards a real break: reference_decoders was changed to return (errors, shots) so
+    intervals use the true denominator, and a caller still formatting it as a float crashed
+    only at runtime, in Colab, after a 301MB download."""
+    from google_data import available, load, reference_decoders
+
+    exp = next(e for e in available("Z") if e.distance == 3 and e.rounds == 5)
+    _, obs = load(exp)
+    refs = reference_decoders(exp, obs)
+    assert refs, "no decoder predictions found"
+    for name, value in refs.items():
+        assert isinstance(value, tuple) and len(value) == 2, f"{name} is not (errors, shots)"
+        errors, shots = value
+        assert isinstance(errors, int) and isinstance(shots, int)
+        assert 0 <= errors <= shots == len(obs)
+
+
+@needs_google
+def test_reference_decoders_honours_subset_indices():
+    """Gate 3: baselines must be scorable on exactly the neural decoder's test shots."""
+    from google_data import available, load, reference_decoders
+
+    exp = next(e for e in available("Z") if e.distance == 3 and e.rounds == 5)
+    _, obs = load(exp)
+    idx = np.arange(0, len(obs), 5)
+    for name, (errors, shots) in reference_decoders(exp, obs, idx).items():
+        assert shots == len(idx), f"{name} scored {shots} shots, expected {len(idx)}"
+
+
+@needs_google
+def test_google_module_demo_runs():
+    """The __main__ demo is the first thing anyone runs, including the Colab notebook."""
+    import subprocess
+
+    root = Path(__file__).resolve().parent.parent
+    r = subprocess.run([sys.executable, str(root / "src" / "google_data.py")],
+                       capture_output=True, text=True, cwd=root)
+    assert r.returncode == 0, r.stderr[-800:]

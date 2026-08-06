@@ -198,11 +198,15 @@ if __name__ == "__main__":
             continue
         dets, obs = load(exp)
         series, _ = to_time_series(dets, exp)
-        refs = reference_decoders(exp, obs)
+        # reference_decoders returns (errors, shots) so callers can build a confidence
+        # interval from the real denominator. Rates are derived here for display only.
+        refs = {k: err / n for k, (err, n) in reference_decoders(exp, obs).items()}
+
+        def rate(name: str) -> str:
+            return f"{refs[name]:>8.4f}" if name in refs else f"{'--':>8}"
+
         print(
             f"{exp.directory.name:>34} {exp.distance:>2} {exp.rounds:>7} {exp.shots:>7,} "
             f"{exp.detectors:>5} {obs.mean():>8.4f} "
-            f"{refs.get('pymatching', float('nan')):>8.4f} "
-            f"{refs.get('correlated_matching', float('nan')):>8.4f} "
-            f"{refs.get('tensor_network', float('nan')):>8.4f}"
+            f"{rate('pymatching')} {rate('correlated_matching')} {rate('tensor_network')}"
         )
