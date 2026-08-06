@@ -17,6 +17,7 @@ chance is meaningless; beating this is the minimum bar, and beating MWPM is the 
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -25,8 +26,11 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from circuits import DISTANCES, ERROR_RATES, Config, sample, to_time_series  # noqa: E402
 
-RUNS = Path(__file__).resolve().parent.parent / "runs"
-SHOTS = 200_000
+# QEC_RUNS_DIR lets CI and smoke runs write elsewhere. Reduced-shot runs writing to
+# the real runs/ directory would silently overwrite reported results with weaker ones.
+RUNS = Path(os.environ.get("QEC_RUNS_DIR",
+                           Path(__file__).resolve().parent.parent / "runs"))
+SHOTS = int(os.environ.get("QEC_MAX_SHOTS", 200_000))
 SEED = 20260806
 
 

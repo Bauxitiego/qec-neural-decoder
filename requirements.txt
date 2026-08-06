@@ -1,0 +1,9 @@
+# Pinned to the versions the reported results were produced with.
+# Python 3.12 (developed on 3.12.13). stim requires >=3.6, torch >=3.9.
+stim==1.16.0
+PyMatching==2.4.0
+sinter==1.16.0
+torch==2.13.0
+numpy==2.5.1
+scipy==1.18.0
+matplotlib==3.11.1

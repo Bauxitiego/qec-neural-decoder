@@ -22,9 +22,12 @@ import sinter
 sys.path.insert(0, str(Path(__file__).parent))
 from circuits import DISTANCES, ERROR_RATES, Config, build_circuit  # noqa: E402
 
-RUNS = Path(__file__).resolve().parent.parent / "runs"
-MAX_SHOTS = 200_000
-MAX_ERRORS = 2_000
+# QEC_RUNS_DIR lets CI and smoke runs write elsewhere. Reduced-shot runs writing to
+# the real runs/ directory would silently overwrite reported results with weaker ones.
+RUNS = Path(os.environ.get("QEC_RUNS_DIR",
+                           Path(__file__).resolve().parent.parent / "runs"))
+MAX_SHOTS = int(os.environ.get("QEC_MAX_SHOTS", 200_000))
+MAX_ERRORS = int(os.environ.get("QEC_MAX_ERRORS", 2_000))
 
 
 def wilson_interval(errors: int, shots: int, z: float = 1.96) -> tuple[float, float]:

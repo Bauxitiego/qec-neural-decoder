@@ -49,12 +49,50 @@ hardware, and that failure is what this project measures.
 
 ```bash
 python3.12 -m venv .venv
-.venv/bin/pip install stim pymatching sinter torch numpy scipy matplotlib
-./run_all.sh
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/pytest tests/ -q     # 34 tests, about 35 seconds
+./run_all.sh                   # gates, both sweeps, analysis
 ```
 
-Everything is classically simulated. No quantum hardware, no downloads, no API keys. A full
-run takes a couple of hours on an Apple M5; the gates alone take a few minutes.
+Everything is classically simulated. No quantum hardware, no downloads, no API keys, no
+accounts. `requirements.txt` pins every version the reported numbers were produced with.
+
+Runtimes on an Apple M5, 16GB:
+
+| Stage | Time |
+|---|---|
+| Unit tests | 35 s |
+| Gate 1, MWPM baseline | ~3 min |
+| Gate 2, label checks | ~1 min |
+| Regime A sweep, 8 configs x 3 models | ~1.5 h |
+| Regime B sweep, 12 configs x 3 models | ~2 h |
+
+Reduce `QEC_MAX_SHOTS` for a fast smoke run. Set `QEC_RUNS_DIR` to write results somewhere
+other than `runs/`, which is what CI does so that a reduced-shot run cannot overwrite
+reported results with weaker ones.
+
+### Determinism
+
+Seeds are fixed throughout: training, validation and test splits use distinct fixed seeds,
+model initialisation is seeded per run, and the noise realisation in regime B is seeded.
+Sampling is drawn fresh from `stim` rather than cached, because a stale cache silently reused
+after a circuit change is a worse failure than a few seconds of regeneration.
+
+Exact reproduction of neural results additionally requires the same PyTorch version and
+backend. MPS and CUDA differ in floating-point reduction order, so numbers move in the last
+digit or two across hardware. The gates, the MWPM baseline and every unit test are fully
+deterministic.
+
+### Tests and CI
+
+`tests/test_pipeline.py` covers the invariants that would otherwise fail silently: ragged
+round widths, reshape conservation, that padding cannot reach a model's output, detector
+graph normalisation, Wilson intervals at zero errors, threshold selection, capacity matching
+across architectures, and that regime B calibration actually holds total noise fixed. Every
+one corresponds to something that went wrong during development or an assumption whose
+violation would produce believable numbers.
+
+GitHub Actions runs the unit tests plus both gates at reduced shot counts on every push.
 
 ## What is being compared
 
@@ -128,15 +166,20 @@ same flaw hit ConvGRU when detectors were pooled over to control parameter count
 ## Layout
 
 ```
-src/circuits.py    surface code circuits, sampling, ragged-round reshape
-src/dataset.py     train/val/test splits, detector graph from the error model
-src/baseline.py    MWPM via sinter, Gate 1
-src/gate2.py       trivial decoder floor, label sanity, Gate 2
-src/models.py      MLP, ConvGRU, GNN
-src/train.py       training loop, threshold selection, evaluation
-src/noise.py       regime B noise, and the calibration that holds total noise fixed
-src/regime_b.py    the main experiment
-src/analyze.py     tables, error suppression, figure
+src/circuits.py       surface code circuits, sampling, ragged-round reshape
+src/dataset.py        train/val/test splits, detector graph from the error model
+src/baseline.py       MWPM via sinter, Gate 1
+src/gate2.py          trivial decoder floor, label sanity, Gate 2
+src/models.py         MLP, ConvGRU, GNN
+src/train.py          training loop, threshold selection, evaluation
+src/noise.py          regime B noise, and the calibration that holds total noise fixed
+src/regime_b.py       the main experiment
+src/analyze.py        tables, error suppression, figure
+tests/                invariants that would otherwise fail silently
+runs/                 result JSON, committed so numbers are checkable without a rerun
+notes/GATE1.md        the baseline validation record
+run_all.sh            gates, both sweeps, analysis, in order
+requirements.txt      pinned versions the reported numbers came from
 ```
 
 ## Honest scope

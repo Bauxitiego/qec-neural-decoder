@@ -1,0 +1,183 @@
+"""Invariants that, if broken, produce plausible-looking but wrong results.
+
+Every test here corresponds to something that actually went wrong during development, or to
+an assumption whose violation would be silent. None of them train a model, so the suite runs
+in well under a minute.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+import torch
+
+SRC = Path(__file__).resolve().parent.parent / "src"
+sys.path.insert(0, str(SRC))
+
+from baseline import wilson_interval  # noqa: E402
+from circuits import Config, build_circuit, detector_rounds, sample, to_time_series  # noqa: E402
+from dataset import detector_graph, make_dataset  # noqa: E402
+from models import ARCHITECTURES, build  # noqa: E402
+from noise import NoiseB, build_circuit_b, calibrated_circuit, syndrome_density  # noqa: E402
+from train import choose_threshold, errors_at  # noqa: E402
+
+SHOTS = 4_000
+CFG3 = Config(3, 3, 0.003)
+CFG5 = Config(5, 5, 0.003)
+
+
+# --- detector layout -------------------------------------------------------------------
+
+@pytest.mark.parametrize("cfg,widths", [(CFG3, [4, 8, 8, 4]), (CFG5, [12, 24, 24, 24, 24, 12])])
+def test_detector_rounds_are_ragged(cfg, widths):
+    """Rounds are not uniform. Both totals divide evenly by the round count, so an
+    even-division reshape passes a shape check while scrambling the time axis."""
+    assert [len(g) for g in detector_rounds(cfg)] == widths
+
+
+@pytest.mark.parametrize("cfg", [CFG3, CFG5])
+def test_detector_rounds_partition_all_detectors(cfg):
+    groups = detector_rounds(cfg)
+    flat = [i for g in groups for i in g]
+    assert sorted(flat) == list(range(build_circuit(cfg).num_detectors))
+    assert len(flat) == len(set(flat)), "a detector appears in more than one round"
+
+
+@pytest.mark.parametrize("cfg", [CFG3, CFG5])
+def test_time_series_conserves_events(cfg):
+    dets, _ = sample(cfg, SHOTS, seed=5)
+    series, mask = to_time_series(dets, cfg)
+    assert series.sum() == dets.sum(), "reshape lost or duplicated detection events"
+    assert mask.sum() == build_circuit(cfg).num_detectors
+    assert series[:, mask == 0].sum() == 0, "padded slots carry signal"
+
+
+@pytest.mark.parametrize("cfg", [CFG3, CFG5])
+def test_time_series_preserves_round_order(cfg):
+    """Detector index 0 must land in the first time step, not somewhere else."""
+    groups = detector_rounds(cfg)
+    dets = np.zeros((1, build_circuit(cfg).num_detectors), dtype=np.uint8)
+    dets[0, groups[-1][0]] = 1
+    series, _ = to_time_series(dets, cfg)
+    assert series[0, -1].sum() == 1, "a last-round detector did not land in the last step"
+    assert series[0, :-1].sum() == 0
+
+
+# --- detector graph --------------------------------------------------------------------
+
+@pytest.mark.parametrize("cfg", [CFG3, CFG5])
+def test_graph_live_slots_match_mask(cfg):
+    adj = detector_graph(cfg)
+    _, mask = to_time_series(np.zeros((1, build_circuit(cfg).num_detectors), np.uint8), cfg)
+    assert int((adj.sum(axis=1) > 0).sum()) == int(mask.sum())
+
+
+@pytest.mark.parametrize("cfg", [CFG3, CFG5])
+def test_graph_rows_normalised_and_padding_isolated(cfg):
+    adj = detector_graph(cfg)
+    sums = adj.sum(axis=1)
+    live = sums > 0
+    assert np.allclose(sums[live], 1.0), "live rows are not row-normalised"
+    assert np.allclose(sums[~live], 0.0), "padded slots have edges"
+
+
+# --- metrics ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("errors,shots", [(0, 1000), (1, 1000), (25, 200_000), (500, 1000)])
+def test_wilson_interval_brackets_estimate(errors, shots):
+    lo, hi = wilson_interval(errors, shots)
+    assert 0.0 <= lo <= errors / shots <= hi <= 1.0
+
+
+def test_wilson_interval_handles_zero_errors():
+    """Normal approximation gives a zero-width interval at zero errors, which would make
+    two decoders look separated when they are not. Wilson must not."""
+    lo, hi = wilson_interval(0, 100_000)
+    assert hi > 0.0
+
+
+# --- threshold selection ---------------------------------------------------------------
+
+def test_chosen_threshold_never_worse_than_half():
+    rng = np.random.default_rng(0)
+    y = (rng.random(5_000) < 0.05).astype(np.uint8)
+    probs = np.clip(y * 0.6 + rng.normal(0.2, 0.25, y.size), 0, 1).astype(np.float32)
+    t, e = choose_threshold(probs, y)
+    assert e <= errors_at(probs, y, 0.5)
+    assert 0.0 < t < 1.0
+
+
+# --- models ----------------------------------------------------------------------------
+
+@pytest.mark.parametrize("cfg", [CFG3, CFG5])
+def test_architectures_are_capacity_matched(cfg):
+    """An architecture comparison at mismatched capacity measures capacity."""
+    t, w = len(detector_rounds(cfg)), max(len(g) for g in detector_rounds(cfg))
+    adj = torch.from_numpy(detector_graph(cfg))
+    counts = [sum(p.numel() for p in build(n, t, w, adj).parameters()) for n in ARCHITECTURES]
+    assert max(counts) / min(counts) <= 2.0, dict(zip(ARCHITECTURES, counts))
+
+
+@pytest.mark.parametrize("name", ARCHITECTURES)
+def test_model_ignores_padded_slots(name):
+    """Padding must not reach the output, or the mask is decorative."""
+    cfg = CFG3
+    groups = detector_rounds(cfg)
+    t, w = len(groups), max(len(g) for g in groups)
+    _, mask = to_time_series(np.zeros((1, build_circuit(cfg).num_detectors), np.uint8), cfg)
+
+    adj = torch.from_numpy(detector_graph(cfg))
+    model = build(name, t, w, adj).eval()
+    model.set_mask(torch.from_numpy(mask).float())
+
+    x = torch.rand(16, t, w)
+    with torch.no_grad():
+        a = model(x)
+        contaminated = x.clone()
+        contaminated[:, torch.from_numpy(mask) == 0] = 99.0
+        b = model(contaminated)
+    assert torch.allclose(a, b, atol=1e-5), "output changed when padding changed"
+
+
+@pytest.mark.parametrize("name", ARCHITECTURES)
+def test_model_output_shape(name):
+    adj = torch.from_numpy(detector_graph(CFG3))
+    model = build(name, 4, 8, adj)
+    assert model(torch.rand(7, 4, 8)).shape == (7,)
+
+
+# --- splits ----------------------------------------------------------------------------
+
+def test_splits_use_different_seeds():
+    tr, va, te = make_dataset(CFG3, 2_000, 2_000, 2_000)
+    assert not np.array_equal(tr.x, va.x)
+    assert not np.array_equal(va.x, te.x)
+    assert tr.mask.shape == va.mask.shape == te.mask.shape
+
+
+# --- regime B --------------------------------------------------------------------------
+
+@pytest.mark.parametrize("noise", [NoiseB(1.0, 0.0), NoiseB(0.0, 0.0005), NoiseB(1.75, 0.0015)])
+def test_regime_b_preserves_detector_count(noise):
+    """Extra error mechanisms must not add detectors, or the graph and tensors desync."""
+    base = build_circuit(CFG3)
+    assert build_circuit_b(CFG3, noise).num_detectors == base.num_detectors
+
+
+@pytest.mark.parametrize("noise", [NoiseB(1.0, 0.0), NoiseB(0.0, 0.0005), NoiseB(1.75, 0.0015)])
+def test_calibration_matches_total_noise(noise):
+    """The whole regime B claim depends on total noise being held fixed. If calibration
+    drifts, a 'correlated noise' result is really a 'more noise' result."""
+    target = syndrome_density(build_circuit(CFG3))
+    circuit, scale = calibrated_circuit(CFG3, noise)
+    assert abs(syndrome_density(circuit) - target) / target < 0.05
+    assert 0.0 < scale <= 1.0
+
+
+def test_regime_a_calibration_is_identity():
+    circuit, scale = calibrated_circuit(CFG3, NoiseB(0.0, 0.0))
+    assert scale == 1.0
+    assert str(circuit) == str(build_circuit(CFG3))

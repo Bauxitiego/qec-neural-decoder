@@ -178,5 +178,50 @@
     "params": 153985,
     "train_seconds": 99.2,
     "best_val": 0.0827
+  },
+  {
+    "model": "mlp",
+    "d": 5,
+    "p": 0.001,
+    "regime": "A",
+    "shots": 300000,
+    "errors": 1885,
+    "logical_error_rate": 0.0062833333333333335,
+    "ci_low": 0.006006824122023822,
+    "ci_high": 0.0065724867957067746,
+    "threshold": 0.5800000000000001,
+    "params": 168961,
+    "train_seconds": 2.5,
+    "best_val": 0.0054
+  },
+  {
+    "model": "convgru",
+    "d": 5,
+    "p": 0.001,
+    "regime": "A",
+    "shots": 300000,
+    "errors": 7056,
+    "logical_error_rate": 0.02352,
+    "ci_low": 0.022983762847034687,
+    "ci_high": 0.024068439967157542,
+    "threshold": 0.52,
+    "params": 192721,
+    "train_seconds": 21.5,
+    "best_val": 0.0184
+  },
+  {
+    "model": "gnn",
+    "d": 5,
+    "p": 0.001,
+    "regime": "A",
+    "shots": 300000,
+    "errors": 1770,
+    "logical_error_rate": 0.0059,
+    "ci_low": 0.005632201547161086,
+    "ci_high": 0.00618045252119935,
+    "threshold": 0.8500000000000001,
+    "params": 168321,
+    "train_seconds": 880.5,
+    "best_val": 0.0054666666666666665
   }
 ]
