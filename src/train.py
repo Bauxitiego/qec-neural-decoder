@@ -221,6 +221,13 @@ def run(configs: list[Config], architectures: list[str], regime: str,
     # already recorded are skipped.
     results: list[Result] = []
     existing = RUNS / out_name
+    # QEC_FRESH ignores committed results. Resume exists so a killed sweep does not restart
+    # from zero, but results are committed to git, so a fresh clone would happily "resume"
+    # from another machine's numbers at a different budget and skip the entire sweep. That
+    # is exactly what happened on the first Colab run.
+    if os.environ.get("QEC_FRESH") in ("1", "true", "yes"):
+        print("QEC_FRESH set: ignoring any existing results, running every configuration\n")
+        existing = Path("/nonexistent")
     if existing.exists():
         for row in json.loads(existing.read_text()):
             results.append(Result(**row))
