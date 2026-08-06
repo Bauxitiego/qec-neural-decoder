@@ -104,10 +104,9 @@ def split_shots(series: np.ndarray, obs: np.ndarray, mask: np.ndarray):
     order = rng.permutation(series.shape[0])
     n = len(order)
     a, b = int(n * TRAIN_FRAC), int(n * (TRAIN_FRAC + VAL_FRAC))
-    parts = []
-    for idx in (order[:a], order[a:b], order[b:]):
-        parts.append(Split(x=series[idx], y=obs[idx], mask=mask))
-    return parts
+    idx_train, idx_val, idx_test = order[:a], order[a:b], order[b:]
+    parts = [Split(x=series[i], y=obs[i], mask=mask) for i in (idx_train, idx_val, idx_test)]
+    return parts, idx_test
 
 
 def main() -> None:
@@ -128,14 +127,16 @@ def main() -> None:
     for exp in chosen:
         dets, obs = load(exp)
         series, mask = to_time_series(dets, exp)
-        tr, va, te = split_shots(series, obs, mask)
-        refs = reference_decoders(exp, obs)
+        (tr, va, te), idx_test = split_shots(series, obs, mask)
+        # Gate 3: every decoder is scored on the identical held-out shots. Google's
+        # predictions cover all 50,000, including the ones the networks train on.
+        refs = reference_decoders(exp, obs, idx_test)
 
         print(f"{exp.directory.name}  d={exp.distance} rounds={exp.rounds}  "
               f"train {len(tr):,} val {len(va):,} test {len(te):,}")
-        for name, rate in sorted(refs.items()):
-            print(f"     {name:<22} {rate:.5f}   (Google's published prediction, all shots)")
-        print(f"     {'trivial':<22} {obs.mean():.5f}")
+        for name, (err, n) in sorted(refs.items()):
+            print(f"     {name:<22} {err / n:.5f}   (Google's published prediction, same holdout)")
+        print(f"     {'trivial':<22} {te.y.mean():.5f}   (holdout)")
 
         adj = torch.from_numpy(detector_graph(exp)).to(device)
         steps, width = series.shape[1], series.shape[2]
@@ -180,18 +181,19 @@ def main() -> None:
             print(f"     {arch:<22} {errors / len(te):.5f}   [{lo:.5f}, {hi:.5f}]  "
                   f"held-out {len(te):,} shots")
 
-        for name, rate in refs.items():
+        for name, (err, n) in refs.items():
+            lo, hi = wilson_interval(err, n)
             rows.append({
                 "decoder": name, "d": exp.distance, "rounds": exp.rounds,
-                "experiment": exp.directory.name, "shots": exp.shots,
-                "errors": int(round(rate * exp.shots)), "logical_error_rate": rate,
-                **dict(zip(("ci_low", "ci_high"), wilson_interval(int(round(rate * exp.shots)), exp.shots))),
+                "experiment": exp.directory.name, "shots": n, "errors": err,
+                "logical_error_rate": err / n, "ci_low": lo, "ci_high": hi,
             })
+        t_err = int(te.y.sum())
+        lo, hi = wilson_interval(t_err, len(te))
         rows.append({
             "decoder": "trivial", "d": exp.distance, "rounds": exp.rounds,
-            "experiment": exp.directory.name, "shots": exp.shots,
-            "errors": int(obs.sum()), "logical_error_rate": float(obs.mean()),
-            **dict(zip(("ci_low", "ci_high"), wilson_interval(int(obs.sum()), exp.shots))),
+            "experiment": exp.directory.name, "shots": len(te), "errors": t_err,
+            "logical_error_rate": t_err / len(te), "ci_low": lo, "ci_high": hi,
         })
 
         RUNS.mkdir(exist_ok=True)

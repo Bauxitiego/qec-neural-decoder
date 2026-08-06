@@ -103,13 +103,21 @@ def load(exp: Experiment) -> tuple[np.ndarray, np.ndarray]:
     return dets, obs
 
 
-def reference_decoders(exp: Experiment, truth: np.ndarray) -> dict[str, float]:
-    """Logical error rates for the decoders Google shipped predictions for.
+def reference_decoders(
+    exp: Experiment, truth: np.ndarray, indices: np.ndarray | None = None
+) -> dict[str, tuple[int, int]]:
+    """(errors, shots) for the decoders Google shipped predictions for.
 
     These are the published baselines computed from the published predictions, so no
     reimplementation sits between this project and the number it is compared against.
+
+    `indices` restricts scoring to a subset of shots and **should always be the neural
+    decoder's test split**. Google's predictions cover all 50,000 shots, including the ones
+    a network trains on, so scoring the baselines over everything while scoring the network
+    on a holdout compares two different shot sets. Counts are returned rather than rates so
+    the caller can compute a confidence interval from the real denominator.
     """
-    out: dict[str, float] = {}
+    out: dict[str, tuple[int, int]] = {}
     for name, filename in (
         ("pymatching", "obs_flips_predicted_by_pymatching.01"),
         ("correlated_matching", "obs_flips_predicted_by_correlated_matching.01"),
@@ -121,7 +129,11 @@ def reference_decoders(exp: Experiment, truth: np.ndarray) -> dict[str, float]:
         pred = np.array([int(x) for x in path.read_text().split()], dtype=np.uint8)
         if pred.shape != truth.shape:
             raise ValueError(f"{exp.label}: {name} has {pred.shape} predictions, expected {truth.shape}")
-        out[name] = float((pred != truth).mean())
+        if indices is not None:
+            pred, ref = pred[indices], truth[indices]
+        else:
+            ref = truth
+        out[name] = (int((pred != ref).sum()), int(ref.size))
     return out
 
 
