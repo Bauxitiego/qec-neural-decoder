@@ -5,10 +5,10 @@
     "rounds": 5,
     "experiment": "surface_code_bZ_d3_r05_center_3_5",
     "shots": 10000,
-    "errors": 1850,
-    "logical_error_rate": 0.185,
-    "ci_low": 0.1775108316315327,
-    "ci_high": 0.19273109622946022
+    "errors": 1828,
+    "logical_error_rate": 0.1828,
+    "ci_low": 0.17534683557025993,
+    "ci_high": 0.19049678194563513
   },
   {
     "decoder": "convgru",
@@ -16,10 +16,10 @@
     "rounds": 5,
     "experiment": "surface_code_bZ_d3_r05_center_3_5",
     "shots": 10000,
-    "errors": 1557,
-    "logical_error_rate": 0.1557,
-    "ci_low": 0.14872596436954963,
-    "ci_high": 0.16293846662264042
+    "errors": 1572,
+    "logical_error_rate": 0.1572,
+    "ci_low": 0.15019760586739767,
+    "ci_high": 0.1644656730873591
   },
   {
     "decoder": "gnn",
@@ -27,10 +27,10 @@
     "rounds": 5,
     "experiment": "surface_code_bZ_d3_r05_center_3_5",
     "shots": 10000,
-    "errors": 1630,
-    "logical_error_rate": 0.163,
-    "ci_low": 0.15589007840465166,
-    "ci_high": 0.17036874600536298
+    "errors": 1593,
+    "logical_error_rate": 0.1593,
+    "ci_low": 0.15225828704619385,
+    "ci_high": 0.16660337905615627
   },
   {
     "decoder": "pymatching",
@@ -55,6 +55,17 @@
     "ci_high": 0.14449110540329987
   },
   {
+    "decoder": "tensor_network",
+    "d": 3,
+    "rounds": 5,
+    "experiment": "surface_code_bZ_d3_r05_center_3_5",
+    "shots": 10000,
+    "errors": 1252,
+    "logical_error_rate": 0.1252,
+    "ci_low": 0.1188570436861974,
+    "ci_high": 0.1318308120671364
+  },
+  {
     "decoder": "trivial",
     "d": 3,
     "rounds": 5,
@@ -64,5 +75,159 @@
     "logical_error_rate": 0.2934,
     "ci_low": 0.28455642298290457,
     "ci_high": 0.30240225097290846
+  },
+  {
+    "decoder": "mlp",
+    "d": 3,
+    "rounds": 25,
+    "experiment": "surface_code_bZ_d3_r25_center_3_5",
+    "shots": 10000,
+    "errors": 4908,
+    "logical_error_rate": 0.4908,
+    "ci_low": 0.48100707288542743,
+    "ci_high": 0.5005999929441634
+  },
+  {
+    "decoder": "convgru",
+    "d": 3,
+    "rounds": 25,
+    "experiment": "surface_code_bZ_d3_r25_center_3_5",
+    "shots": 10000,
+    "errors": 4892,
+    "logical_error_rate": 0.4892,
+    "ci_low": 0.4794083142703077,
+    "ci_high": 0.498999980399212
+  },
+  {
+    "decoder": "gnn",
+    "d": 3,
+    "rounds": 25,
+    "experiment": "surface_code_bZ_d3_r25_center_3_5",
+    "shots": 10000,
+    "errors": 4898,
+    "logical_error_rate": 0.4898,
+    "ci_low": 0.48000783699059607,
+    "ci_high": 0.49959999686395024
+  },
+  {
+    "decoder": "pymatching",
+    "d": 3,
+    "rounds": 25,
+    "experiment": "surface_code_bZ_d3_r25_center_3_5",
+    "shots": 10000,
+    "errors": 4302,
+    "logical_error_rate": 0.4302,
+    "ci_low": 0.42052459227426603,
+    "ci_high": 0.43992901586763017
+  },
+  {
+    "decoder": "correlated_matching",
+    "d": 3,
+    "rounds": 25,
+    "experiment": "surface_code_bZ_d3_r25_center_3_5",
+    "shots": 10000,
+    "errors": 4241,
+    "logical_error_rate": 0.4241,
+    "ci_low": 0.4144445326651981,
+    "ci_high": 0.4338137604289267
+  },
+  {
+    "decoder": "tensor_network",
+    "d": 3,
+    "rounds": 25,
+    "experiment": "surface_code_bZ_d3_r25_center_3_5",
+    "shots": 10000,
+    "errors": 4052,
+    "logical_error_rate": 0.4052,
+    "ci_low": 0.3956159413367316,
+    "ci_high": 0.4148568674290528
+  },
+  {
+    "decoder": "trivial",
+    "d": 3,
+    "rounds": 25,
+    "experiment": "surface_code_bZ_d3_r25_center_3_5",
+    "shots": 10000,
+    "errors": 4901,
+    "logical_error_rate": 0.4901,
+    "ci_low": 0.48030760364306047,
+    "ci_high": 0.49989999980399913
+  },
+  {
+    "decoder": "mlp",
+    "d": 5,
+    "rounds": 5,
+    "experiment": "surface_code_bZ_d5_r05_center_5_5",
+    "shots": 10000,
+    "errors": 3649,
+    "logical_error_rate": 0.3649,
+    "ci_low": 0.3555180679506328,
+    "ci_high": 0.3743856922208596
+  },
+  {
+    "decoder": "convgru",
+    "d": 5,
+    "rounds": 5,
+    "experiment": "surface_code_bZ_d5_r05_center_5_5",
+    "shots": 10000,
+    "errors": 2910,
+    "logical_error_rate": 0.291,
+    "ci_low": 0.2821788254735511,
+    "ci_high": 0.29998169174215517
+  },
+  {
+    "decoder": "gnn",
+    "d": 5,
+    "rounds": 5,
+    "experiment": "surface_code_bZ_d5_r05_center_5_5",
+    "shots": 10000,
+    "errors": 2643,
+    "logical_error_rate": 0.2643,
+    "ci_low": 0.25574888605709223,
+    "ci_high": 0.2730321374249268
+  },
+  {
+    "decoder": "pymatching",
+    "d": 5,
+    "rounds": 5,
+    "experiment": "surface_code_bZ_d5_r05_center_5_5",
+    "shots": 10000,
+    "errors": 1473,
+    "logical_error_rate": 0.1473,
+    "ci_low": 0.14048912187336535,
+    "ci_high": 0.15438176052845112
+  },
+  {
+    "decoder": "correlated_matching",
+    "d": 5,
+    "rounds": 5,
+    "experiment": "surface_code_bZ_d5_r05_center_5_5",
+    "shots": 10000,
+    "errors": 1275,
+    "logical_error_rate": 0.1275,
+    "ci_low": 0.12110550307296801,
+    "ci_high": 0.13418058622296808
+  },
+  {
+    "decoder": "tensor_network",
+    "d": 5,
+    "rounds": 5,
+    "experiment": "surface_code_bZ_d5_r05_center_5_5",
+    "shots": 10000,
+    "errors": 1060,
+    "logical_error_rate": 0.106,
+    "ci_low": 0.10011694507569467,
+    "ci_high": 0.11218565675678534
+  },
+  {
+    "decoder": "trivial",
+    "d": 5,
+    "rounds": 5,
+    "experiment": "surface_code_bZ_d5_r05_center_5_5",
+    "shots": 10000,
+    "errors": 3869,
+    "logical_error_rate": 0.3869,
+    "ci_low": 0.3773991734370536,
+    "ci_high": 0.39648769018541713
   }
 ]

@@ -7,11 +7,11 @@
     "spread": 0.0,
     "crosstalk": 0.0,
     "scale": 1.0,
-    "shots": 300000,
-    "errors": 1877,
-    "logical_error_rate": 0.0062566666666666665,
-    "ci_low": 0.00598075451445553,
-    "ci_high": 0.006545223752884096
+    "shots": 500000,
+    "errors": 3259,
+    "logical_error_rate": 0.006518,
+    "ci_low": 0.00629870703423405,
+    "ci_high": 0.006744875949309172
   },
   {
     "decoder": "mwpm_misspecified",
@@ -21,11 +21,11 @@
     "spread": 0.0,
     "crosstalk": 0.0,
     "scale": 1.0,
-    "shots": 300000,
-    "errors": 1877,
-    "logical_error_rate": 0.0062566666666666665,
-    "ci_low": 0.00598075451445553,
-    "ci_high": 0.006545223752884096
+    "shots": 500000,
+    "errors": 3259,
+    "logical_error_rate": 0.006518,
+    "ci_low": 0.00629870703423405,
+    "ci_high": 0.006744875949309172
   },
   {
     "decoder": "trivial",
@@ -35,11 +35,11 @@
     "spread": 0.0,
     "crosstalk": 0.0,
     "scale": 1.0,
-    "shots": 300000,
-    "errors": 19525,
-    "logical_error_rate": 0.06508333333333334,
-    "ci_low": 0.06420618315439511,
-    "ci_high": 0.06597162187541891
+    "shots": 500000,
+    "errors": 32543,
+    "logical_error_rate": 0.065086,
+    "ci_low": 0.06440558068933029,
+    "ci_high": 0.0657731023218124
   },
   {
     "decoder": "mlp",
@@ -49,11 +49,11 @@
     "spread": 0.0,
     "crosstalk": 0.0,
     "scale": 1.0,
-    "shots": 300000,
-    "errors": 2192,
-    "logical_error_rate": 0.007306666666666667,
-    "ci_low": 0.007008149059722342,
-    "ci_high": 0.0076178023167616325
+    "shots": 500000,
+    "errors": 3087,
+    "logical_error_rate": 0.006174,
+    "ci_low": 0.005960636957334643,
+    "ci_high": 0.006394951312209564
   },
   {
     "decoder": "convgru",
@@ -63,11 +63,11 @@
     "spread": 0.0,
     "crosstalk": 0.0,
     "scale": 1.0,
-    "shots": 300000,
-    "errors": 2683,
-    "logical_error_rate": 0.008943333333333333,
-    "ci_low": 0.008612670007225775,
-    "ci_high": 0.00928657278700383
+    "shots": 500000,
+    "errors": 3495,
+    "logical_error_rate": 0.00699,
+    "ci_low": 0.006762824439089663,
+    "ci_high": 0.007224751291568483
   },
   {
     "decoder": "gnn",
@@ -77,11 +77,11 @@
     "spread": 0.0,
     "crosstalk": 0.0,
     "scale": 1.0,
-    "shots": 300000,
-    "errors": 3233,
-    "logical_error_rate": 0.010776666666666667,
-    "ci_low": 0.010413405695338936,
-    "ci_high": 0.01115245681326969
+    "shots": 500000,
+    "errors": 4148,
+    "logical_error_rate": 0.008296,
+    "ci_low": 0.008048332354070167,
+    "ci_high": 0.00855122330822377
   },
   {
     "decoder": "mwpm_true",
@@ -90,12 +90,12 @@
     "noise": "s1_x0",
     "spread": 1.0,
     "crosstalk": 0.0,
-    "scale": 0.47708593749999995,
-    "shots": 300000,
-    "errors": 2051,
-    "logical_error_rate": 0.006836666666666666,
-    "ci_low": 0.0065480477471332385,
-    "ci_high": 0.007137915666209933
+    "scale": 0.4760867419540881,
+    "shots": 500000,
+    "errors": 3476,
+    "logical_error_rate": 0.006952,
+    "ci_low": 0.006725448804131674,
+    "ci_high": 0.007186127510445186
   },
   {
     "decoder": "mwpm_misspecified",
@@ -104,12 +104,12 @@
     "noise": "s1_x0",
     "spread": 1.0,
     "crosstalk": 0.0,
-    "scale": 0.47708593749999995,
-    "shots": 300000,
-    "errors": 2081,
-    "logical_error_rate": 0.0069366666666666665,
-    "ci_low": 0.006645913254850135,
-    "ci_high": 0.007240047597459164
+    "scale": 0.4760867419540881,
+    "shots": 500000,
+    "errors": 3510,
+    "logical_error_rate": 0.00702,
+    "ci_low": 0.006792332741779943,
+    "ci_high": 0.007255242527889746
   },
   {
     "decoder": "trivial",
@@ -118,12 +118,12 @@
     "noise": "s1_x0",
     "spread": 1.0,
     "crosstalk": 0.0,
-    "scale": 0.47708593749999995,
-    "shots": 300000,
-    "errors": 19204,
-    "logical_error_rate": 0.06401333333333334,
-    "ci_low": 0.06314298190781864,
-    "ci_high": 0.0648948505250578
+    "scale": 0.4760867419540881,
+    "shots": 500000,
+    "errors": 31840,
+    "logical_error_rate": 0.06368,
+    "ci_low": 0.06300650858595715,
+    "ci_high": 0.06436019603017794
   },
   {
     "decoder": "mlp",
@@ -132,12 +132,12 @@
     "noise": "s1_x0",
     "spread": 1.0,
     "crosstalk": 0.0,
-    "scale": 0.47708593749999995,
-    "shots": 300000,
-    "errors": 2354,
-    "logical_error_rate": 0.007846666666666667,
-    "ci_low": 0.007537169477116151,
-    "ci_high": 0.008168768069784919
+    "scale": 0.4760867419540881,
+    "shots": 500000,
+    "errors": 3229,
+    "logical_error_rate": 0.006458,
+    "ci_low": 0.006239729637139414,
+    "ci_high": 0.006683854268380724
   },
   {
     "decoder": "convgru",
@@ -146,12 +146,12 @@
     "noise": "s1_x0",
     "spread": 1.0,
     "crosstalk": 0.0,
-    "scale": 0.47708593749999995,
-    "shots": 300000,
-    "errors": 2660,
-    "logical_error_rate": 0.008866666666666667,
-    "ci_low": 0.008537438191845834,
-    "ci_high": 0.009208473232509744
+    "scale": 0.4760867419540881,
+    "shots": 500000,
+    "errors": 3499,
+    "logical_error_rate": 0.006998,
+    "ci_low": 0.006770693214684207,
+    "ci_high": 0.007232882393043684
   },
   {
     "decoder": "gnn",
@@ -160,12 +160,12 @@
     "noise": "s1_x0",
     "spread": 1.0,
     "crosstalk": 0.0,
-    "scale": 0.47708593749999995,
-    "shots": 300000,
-    "errors": 3097,
-    "logical_error_rate": 0.010323333333333334,
-    "ci_low": 0.009967848716204701,
-    "ci_high": 0.010691358735757477
+    "scale": 0.4760867419540881,
+    "shots": 500000,
+    "errors": 3891,
+    "logical_error_rate": 0.007782,
+    "ci_low": 0.007542185356822237,
+    "ci_high": 0.008029378203740615
   },
   {
     "decoder": "mwpm_true",
@@ -175,11 +175,11 @@
     "spread": 1.75,
     "crosstalk": 0.0,
     "scale": 0.65269140625,
-    "shots": 300000,
-    "errors": 1914,
-    "logical_error_rate": 0.00638,
-    "ci_low": 0.006101337190980587,
-    "ci_high": 0.006671304584417266
+    "shots": 500000,
+    "errors": 3197,
+    "logical_error_rate": 0.006394,
+    "ci_low": 0.0061768257629999665,
+    "ci_high": 0.006618759125962216
   },
   {
     "decoder": "mwpm_misspecified",
@@ -189,11 +189,11 @@
     "spread": 1.75,
     "crosstalk": 0.0,
     "scale": 0.65269140625,
-    "shots": 300000,
-    "errors": 1950,
-    "logical_error_rate": 0.0065,
-    "ci_low": 0.006218686744051329,
-    "ci_high": 0.006793951958105876
+    "shots": 500000,
+    "errors": 3280,
+    "logical_error_rate": 0.00656,
+    "ci_low": 0.006339994063415387,
+    "ci_high": 0.006787588274743992
   },
   {
     "decoder": "trivial",
@@ -203,11 +203,11 @@
     "spread": 1.75,
     "crosstalk": 0.0,
     "scale": 0.65269140625,
-    "shots": 300000,
-    "errors": 18772,
-    "logical_error_rate": 0.06257333333333333,
-    "ci_low": 0.061712242171141296,
-    "ci_high": 0.06344562714062288
+    "shots": 500000,
+    "errors": 31215,
+    "logical_error_rate": 0.06243,
+    "ci_low": 0.06176274673652686,
+    "ci_high": 0.06310397708746066
   },
   {
     "decoder": "mlp",
@@ -217,11 +217,11 @@
     "spread": 1.75,
     "crosstalk": 0.0,
     "scale": 0.65269140625,
-    "shots": 300000,
-    "errors": 2334,
-    "logical_error_rate": 0.00778,
-    "ci_low": 0.00747183695512964,
-    "ci_high": 0.008100768965794007
+    "shots": 500000,
+    "errors": 2955,
+    "logical_error_rate": 0.00591,
+    "ci_low": 0.005701302830368229,
+    "ci_high": 0.006126289495874411
   },
   {
     "decoder": "convgru",
@@ -231,11 +231,11 @@
     "spread": 1.75,
     "crosstalk": 0.0,
     "scale": 0.65269140625,
-    "shots": 300000,
-    "errors": 2646,
-    "logical_error_rate": 0.00882,
-    "ci_low": 0.008491648031060891,
-    "ci_high": 0.009160931255110492
+    "shots": 500000,
+    "errors": 3189,
+    "logical_error_rate": 0.006378,
+    "ci_low": 0.006161100666638053,
+    "ci_high": 0.006602484468184639
   },
   {
     "decoder": "gnn",
@@ -245,11 +245,11 @@
     "spread": 1.75,
     "crosstalk": 0.0,
     "scale": 0.65269140625,
-    "shots": 300000,
-    "errors": 3145,
-    "logical_error_rate": 0.010483333333333334,
-    "ci_low": 0.010125084380933968,
-    "ci_high": 0.010854118973374016
+    "shots": 500000,
+    "errors": 3827,
+    "logical_error_rate": 0.007654,
+    "ci_low": 0.007416181929021327,
+    "ci_high": 0.007899383598425612
   },
   {
     "decoder": "mwpm_true",
@@ -258,12 +258,12 @@
     "noise": "s0_x0.0005",
     "spread": 0.0,
     "crosstalk": 0.0005,
-    "scale": 0.6950188789367673,
-    "shots": 300000,
-    "errors": 4682,
-    "logical_error_rate": 0.015606666666666666,
-    "ci_low": 0.015169286770755557,
-    "ci_high": 0.01605645203991706
+    "scale": 0.6878124999999999,
+    "shots": 500000,
+    "errors": 7656,
+    "logical_error_rate": 0.015312,
+    "ci_low": 0.014975346557245025,
+    "ci_high": 0.015656101295214834
   },
   {
     "decoder": "mwpm_misspecified",
@@ -272,12 +272,12 @@
     "noise": "s0_x0.0005",
     "spread": 0.0,
     "crosstalk": 0.0005,
-    "scale": 0.6950188789367673,
-    "shots": 300000,
-    "errors": 8599,
-    "logical_error_rate": 0.028663333333333332,
-    "ci_low": 0.028072246857319558,
-    "ci_high": 0.029266490901030534
+    "scale": 0.6878124999999999,
+    "shots": 500000,
+    "errors": 14177,
+    "logical_error_rate": 0.028354,
+    "ci_low": 0.027897532368220762,
+    "ci_high": 0.02881771507719006
   },
   {
     "decoder": "trivial",
@@ -286,12 +286,12 @@
     "noise": "s0_x0.0005",
     "spread": 0.0,
     "crosstalk": 0.0005,
-    "scale": 0.6950188789367673,
-    "shots": 300000,
-    "errors": 26637,
-    "logical_error_rate": 0.08879,
-    "ci_low": 0.08777740164434607,
-    "ci_high": 0.08981312958303807
+    "scale": 0.6878124999999999,
+    "shots": 500000,
+    "errors": 43708,
+    "logical_error_rate": 0.087416,
+    "ci_low": 0.08663627254074424,
+    "ci_high": 0.08820206734132277
   },
   {
     "decoder": "mlp",
@@ -300,12 +300,12 @@
     "noise": "s0_x0.0005",
     "spread": 0.0,
     "crosstalk": 0.0005,
-    "scale": 0.6950188789367673,
-    "shots": 300000,
-    "errors": 5080,
-    "logical_error_rate": 0.016933333333333335,
-    "ci_low": 0.01647778242851285,
-    "ci_high": 0.017401255739110406
+    "scale": 0.6878124999999999,
+    "shots": 500000,
+    "errors": 7678,
+    "logical_error_rate": 0.015356,
+    "ci_low": 0.015018865199052336,
+    "ci_high": 0.015700581977291118
   },
   {
     "decoder": "convgru",
@@ -314,12 +314,12 @@
     "noise": "s0_x0.0005",
     "spread": 0.0,
     "crosstalk": 0.0005,
-    "scale": 0.6950188789367673,
-    "shots": 300000,
-    "errors": 6011,
-    "logical_error_rate": 0.020036666666666668,
-    "ci_low": 0.019541345014832363,
-    "ci_high": 0.02054428034203974
+    "scale": 0.6878124999999999,
+    "shots": 500000,
+    "errors": 8161,
+    "logical_error_rate": 0.016322,
+    "ci_low": 0.015974473815458946,
+    "ci_high": 0.016676958517056154
   },
   {
     "decoder": "gnn",
@@ -328,12 +328,12 @@
     "noise": "s0_x0.0005",
     "spread": 0.0,
     "crosstalk": 0.0005,
-    "scale": 0.6950188789367673,
-    "shots": 300000,
-    "errors": 6396,
-    "logical_error_rate": 0.02132,
-    "ci_low": 0.020809193131649025,
-    "ci_high": 0.02184306602528838
+    "scale": 0.6878124999999999,
+    "shots": 500000,
+    "errors": 8464,
+    "logical_error_rate": 0.016928,
+    "ci_low": 0.01657411910768482,
+    "ci_high": 0.01728930391286342
   },
   {
     "decoder": "mwpm_true",
@@ -342,12 +342,12 @@
     "noise": "s1_x0.0005",
     "spread": 1.0,
     "crosstalk": 0.0005,
-    "scale": 0.39218709564208976,
-    "shots": 300000,
-    "errors": 3587,
-    "logical_error_rate": 0.011956666666666668,
-    "ci_low": 0.011573923153847412,
-    "ci_high": 0.012351909134561528
+    "scale": 0.395147198677063,
+    "shots": 500000,
+    "errors": 6147,
+    "logical_error_rate": 0.012294,
+    "ci_low": 0.01199228135925283,
+    "ci_high": 0.012603212868645918
   },
   {
     "decoder": "mwpm_misspecified",
@@ -356,12 +356,12 @@
     "noise": "s1_x0.0005",
     "spread": 1.0,
     "crosstalk": 0.0005,
-    "scale": 0.39218709564208976,
-    "shots": 300000,
-    "errors": 5752,
-    "logical_error_rate": 0.019173333333333334,
-    "ci_low": 0.018688727427163494,
-    "ci_high": 0.019670253373301028
+    "scale": 0.395147198677063,
+    "shots": 500000,
+    "errors": 10010,
+    "logical_error_rate": 0.02002,
+    "ci_low": 0.01963542151061609,
+    "ci_high": 0.020411953997388405
   },
   {
     "decoder": "trivial",
@@ -370,12 +370,12 @@
     "noise": "s1_x0.0005",
     "spread": 1.0,
     "crosstalk": 0.0005,
-    "scale": 0.39218709564208976,
-    "shots": 300000,
-    "errors": 23308,
-    "logical_error_rate": 0.07769333333333334,
-    "ci_low": 0.07674082127505703,
-    "ci_high": 0.07865666080838575
+    "scale": 0.395147198677063,
+    "shots": 500000,
+    "errors": 39055,
+    "logical_error_rate": 0.07811,
+    "ci_low": 0.07736942393403161,
+    "ci_high": 0.07885705894665511
   },
   {
     "decoder": "mlp",
@@ -384,12 +384,12 @@
     "noise": "s1_x0.0005",
     "spread": 1.0,
     "crosstalk": 0.0005,
-    "scale": 0.39218709564208976,
-    "shots": 300000,
-    "errors": 3971,
-    "logical_error_rate": 0.013236666666666667,
-    "ci_low": 0.012833885054026306,
-    "ci_high": 0.013651914453149077
+    "scale": 0.395147198677063,
+    "shots": 500000,
+    "errors": 5977,
+    "logical_error_rate": 0.011954,
+    "ci_low": 0.011656485023307364,
+    "ci_high": 0.012259014429127243
   },
   {
     "decoder": "convgru",
@@ -398,12 +398,12 @@
     "noise": "s1_x0.0005",
     "spread": 1.0,
     "crosstalk": 0.0005,
-    "scale": 0.39218709564208976,
-    "shots": 300000,
-    "errors": 4468,
-    "logical_error_rate": 0.014893333333333333,
-    "ci_low": 0.014466059438701766,
-    "ci_high": 0.015333030974012472
+    "scale": 0.395147198677063,
+    "shots": 500000,
+    "errors": 6387,
+    "logical_error_rate": 0.012774,
+    "ci_low": 0.012466448133973825,
+    "ci_high": 0.013089038718109595
   },
   {
     "decoder": "gnn",
@@ -412,12 +412,12 @@
     "noise": "s1_x0.0005",
     "spread": 1.0,
     "crosstalk": 0.0005,
-    "scale": 0.39218709564208976,
-    "shots": 300000,
-    "errors": 4912,
-    "logical_error_rate": 0.016373333333333333,
-    "ci_low": 0.01592535803545741,
-    "ci_high": 0.016833694473955524
+    "scale": 0.395147198677063,
+    "shots": 500000,
+    "errors": 6474,
+    "logical_error_rate": 0.012948,
+    "ci_low": 0.012638361763525605,
+    "ci_high": 0.013265122414824755
   },
   {
     "decoder": "mwpm_true",
@@ -426,12 +426,12 @@
     "noise": "s1.75_x0.0015",
     "spread": 1.75,
     "crosstalk": 0.0015,
-    "scale": 0.3419634742736816,
-    "shots": 300000,
-    "errors": 5769,
-    "logical_error_rate": 0.01923,
-    "ci_low": 0.018744682998560414,
-    "ci_high": 0.019727629683984914
+    "scale": 0.34635742187499996,
+    "shots": 500000,
+    "errors": 9872,
+    "logical_error_rate": 0.019744,
+    "ci_low": 0.019362054728436124,
+    "ci_high": 0.020133325020662184
   },
   {
     "decoder": "mwpm_misspecified",
@@ -440,12 +440,12 @@
     "noise": "s1.75_x0.0015",
     "spread": 1.75,
     "crosstalk": 0.0015,
-    "scale": 0.3419634742736816,
-    "shots": 300000,
-    "errors": 11699,
-    "logical_error_rate": 0.038996666666666666,
-    "ci_low": 0.038309806992307384,
-    "ci_high": 0.039695332792542636
+    "scale": 0.34635742187499996,
+    "shots": 500000,
+    "errors": 19747,
+    "logical_error_rate": 0.039494,
+    "ci_low": 0.038957661749773005,
+    "ci_high": 0.04003741451525703
   },
   {
     "decoder": "trivial",
@@ -454,12 +454,12 @@
     "noise": "s1.75_x0.0015",
     "spread": 1.75,
     "crosstalk": 0.0015,
-    "scale": 0.3419634742736816,
-    "shots": 300000,
-    "errors": 28858,
-    "logical_error_rate": 0.09619333333333334,
-    "ci_low": 0.0951433688872207,
-    "ci_high": 0.09725363940495581
+    "scale": 0.34635742187499996,
+    "shots": 500000,
+    "errors": 49176,
+    "logical_error_rate": 0.098352,
+    "ci_low": 0.09752965155354203,
+    "ci_high": 0.09918052028286571
   },
   {
     "decoder": "mlp",
@@ -468,12 +468,12 @@
     "noise": "s1.75_x0.0015",
     "spread": 1.75,
     "crosstalk": 0.0015,
-    "scale": 0.3419634742736816,
-    "shots": 300000,
-    "errors": 6201,
-    "logical_error_rate": 0.02067,
-    "ci_low": 0.02016697237867955,
-    "ci_high": 0.021185303424978028
+    "scale": 0.34635742187499996,
+    "shots": 500000,
+    "errors": 10030,
+    "logical_error_rate": 0.02006,
+    "ci_low": 0.019675041487590757,
+    "ci_high": 0.02045233340576246
   },
   {
     "decoder": "convgru",
@@ -482,12 +482,12 @@
     "noise": "s1.75_x0.0015",
     "spread": 1.75,
     "crosstalk": 0.0015,
-    "scale": 0.3419634742736816,
-    "shots": 300000,
-    "errors": 7030,
-    "logical_error_rate": 0.023433333333333334,
-    "ci_low": 0.022898073260200966,
-    "ci_high": 0.023980798440220618
+    "scale": 0.34635742187499996,
+    "shots": 500000,
+    "errors": 10261,
+    "logical_error_rate": 0.020522,
+    "ci_low": 0.020132681077537164,
+    "ci_high": 0.020918686716593797
   },
   {
     "decoder": "gnn",
@@ -496,12 +496,12 @@
     "noise": "s1.75_x0.0015",
     "spread": 1.75,
     "crosstalk": 0.0015,
-    "scale": 0.3419634742736816,
-    "shots": 300000,
-    "errors": 7882,
-    "logical_error_rate": 0.026273333333333333,
-    "ci_low": 0.02570700798654711,
-    "ci_high": 0.026851790980512522
+    "scale": 0.34635742187499996,
+    "shots": 500000,
+    "errors": 10693,
+    "logical_error_rate": 0.021386,
+    "ci_low": 0.020988664533363666,
+    "ci_high": 0.021790689984299696
   },
   {
     "decoder": "mwpm_true",
@@ -511,11 +511,11 @@
     "spread": 0.0,
     "crosstalk": 0.0,
     "scale": 1.0,
-    "shots": 300000,
-    "errors": 1025,
-    "logical_error_rate": 0.003416666666666667,
-    "ci_low": 0.0032141189482563417,
-    "ci_high": 0.0036319320524452452
+    "shots": 500000,
+    "errors": 1669,
+    "logical_error_rate": 0.003338,
+    "ci_low": 0.003181893197819976,
+    "ci_high": 0.0035017386504998063
   },
   {
     "decoder": "mwpm_misspecified",
@@ -525,11 +525,11 @@
     "spread": 0.0,
     "crosstalk": 0.0,
     "scale": 1.0,
-    "shots": 300000,
-    "errors": 1025,
-    "logical_error_rate": 0.003416666666666667,
-    "ci_low": 0.0032141189482563417,
-    "ci_high": 0.0036319320524452452
+    "shots": 500000,
+    "errors": 1669,
+    "logical_error_rate": 0.003338,
+    "ci_low": 0.003181893197819976,
+    "ci_high": 0.0035017386504998063
   },
   {
     "decoder": "trivial",
@@ -539,11 +539,11 @@
     "spread": 0.0,
     "crosstalk": 0.0,
     "scale": 1.0,
-    "shots": 300000,
-    "errors": 46246,
-    "logical_error_rate": 0.15415333333333334,
-    "ci_low": 0.15286559838127123,
-    "ci_high": 0.15544992553567316
+    "shots": 500000,
+    "errors": 77532,
+    "logical_error_rate": 0.155064,
+    "ci_low": 0.15406333286028145,
+    "ci_high": 0.15606996752354507
   },
   {
     "decoder": "mlp",
@@ -553,11 +553,11 @@
     "spread": 0.0,
     "crosstalk": 0.0,
     "scale": 1.0,
-    "shots": 300000,
-    "errors": 10930,
-    "logical_error_rate": 0.03643333333333333,
-    "ci_low": 0.03576876747023933,
-    "ci_high": 0.03710977129577893
+    "shots": 500000,
+    "errors": 9998,
+    "logical_error_rate": 0.019996,
+    "ci_low": 0.019611649717991904,
+    "ci_high": 0.020387726158803354
   },
   {
     "decoder": "convgru",
@@ -567,11 +567,11 @@
     "spread": 0.0,
     "crosstalk": 0.0,
     "scale": 1.0,
-    "shots": 300000,
-    "errors": 21368,
-    "logical_error_rate": 0.07122666666666666,
-    "ci_low": 0.07031175726714134,
-    "ci_high": 0.07215255709649179
+    "shots": 500000,
+    "errors": 8887,
+    "logical_error_rate": 0.017774,
+    "ci_low": 0.01741144464581517,
+    "ci_high": 0.01814396537485856
   },
   {
     "decoder": "gnn",
@@ -581,11 +581,11 @@
     "spread": 0.0,
     "crosstalk": 0.0,
     "scale": 1.0,
-    "shots": 300000,
-    "errors": 6830,
-    "logical_error_rate": 0.022766666666666668,
-    "ci_low": 0.022238988269537737,
-    "ci_high": 0.023306567171109665
+    "shots": 500000,
+    "errors": 5556,
+    "logical_error_rate": 0.011112,
+    "ci_low": 0.010825169747430245,
+    "ci_high": 0.011406342643413756
   },
   {
     "decoder": "mwpm_true",
@@ -594,12 +594,12 @@
     "noise": "s1_x0",
     "spread": 1.0,
     "crosstalk": 0.0,
-    "scale": 0.5083046874999999,
-    "shots": 300000,
-    "errors": 940,
-    "logical_error_rate": 0.0031333333333333335,
-    "ci_low": 0.002939601750748874,
-    "ci_high": 0.003339789839548683
+    "scale": 0.5123199584186078,
+    "shots": 500000,
+    "errors": 1584,
+    "logical_error_rate": 0.003168,
+    "ci_low": 0.00301600435498255,
+    "ci_high": 0.003327630105605162
   },
   {
     "decoder": "mwpm_misspecified",
@@ -608,12 +608,12 @@
     "noise": "s1_x0",
     "spread": 1.0,
     "crosstalk": 0.0,
-    "scale": 0.5083046874999999,
-    "shots": 300000,
-    "errors": 1042,
-    "logical_error_rate": 0.0034733333333333335,
-    "ci_low": 0.0032690672144395994,
-    "ci_high": 0.003690315668342793
+    "scale": 0.5123199584186078,
+    "shots": 500000,
+    "errors": 1781,
+    "logical_error_rate": 0.003562,
+    "ci_low": 0.0034006342594908685,
+    "ci_high": 0.00373099414678176
   },
   {
     "decoder": "trivial",
@@ -622,12 +622,12 @@
     "noise": "s1_x0",
     "spread": 1.0,
     "crosstalk": 0.0,
-    "scale": 0.5083046874999999,
-    "shots": 300000,
-    "errors": 46356,
-    "logical_error_rate": 0.15452,
-    "ci_low": 0.15323100497012507,
-    "ci_high": 0.1558178428896951
+    "scale": 0.5123199584186078,
+    "shots": 500000,
+    "errors": 77933,
+    "logical_error_rate": 0.155866,
+    "ci_low": 0.15486321297753372,
+    "ci_high": 0.15687407508253468
   },
   {
     "decoder": "mlp",
@@ -636,12 +636,12 @@
     "noise": "s1_x0",
     "spread": 1.0,
     "crosstalk": 0.0,
-    "scale": 0.5083046874999999,
-    "shots": 300000,
-    "errors": 9638,
-    "logical_error_rate": 0.032126666666666664,
-    "ci_low": 0.03150162157660432,
-    "ci_high": 0.03276369415127268
+    "scale": 0.5123199584186078,
+    "shots": 500000,
+    "errors": 9362,
+    "logical_error_rate": 0.018724,
+    "ci_low": 0.018351959522992303,
+    "ci_high": 0.019103435899713583
   },
   {
     "decoder": "convgru",
@@ -650,12 +650,12 @@
     "noise": "s1_x0",
     "spread": 1.0,
     "crosstalk": 0.0,
-    "scale": 0.5083046874999999,
-    "shots": 300000,
-    "errors": 21405,
-    "logical_error_rate": 0.07135,
-    "ci_low": 0.07043435370262326,
-    "ci_high": 0.07227662416906812
+    "scale": 0.5123199584186078,
+    "shots": 500000,
+    "errors": 7536,
+    "logical_error_rate": 0.015072,
+    "ci_low": 0.014737984982130713,
+    "ci_high": 0.015413466558236815
   },
   {
     "decoder": "gnn",
@@ -664,12 +664,12 @@
     "noise": "s1_x0",
     "spread": 1.0,
     "crosstalk": 0.0,
-    "scale": 0.5083046874999999,
-    "shots": 300000,
-    "errors": 7494,
-    "logical_error_rate": 0.02498,
-    "ci_low": 0.024427584995204022,
-    "ci_high": 0.02554458042789368
+    "scale": 0.5123199584186078,
+    "shots": 500000,
+    "errors": 8340,
+    "logical_error_rate": 0.01668,
+    "ci_low": 0.016328705022979173,
+    "ci_high": 0.017038721808406994
   },
   {
     "decoder": "mwpm_true",
@@ -678,12 +678,12 @@
     "noise": "s1.75_x0",
     "spread": 1.75,
     "crosstalk": 0.0,
-    "scale": 0.67073974609375,
-    "shots": 300000,
-    "errors": 866,
-    "logical_error_rate": 0.0028866666666666667,
-    "ci_low": 0.002700943575323558,
-    "ci_high": 0.003085120998857549
+    "scale": 0.6741542968750001,
+    "shots": 500000,
+    "errors": 1451,
+    "logical_error_rate": 0.002902,
+    "ci_low": 0.0027566671450437743,
+    "ci_high": 0.0030549714029749334
   },
   {
     "decoder": "mwpm_misspecified",
@@ -692,12 +692,12 @@
     "noise": "s1.75_x0",
     "spread": 1.75,
     "crosstalk": 0.0,
-    "scale": 0.67073974609375,
-    "shots": 300000,
-    "errors": 970,
-    "logical_error_rate": 0.0032333333333333333,
-    "ci_low": 0.0030364459608291997,
-    "ci_high": 0.003442943068434485
+    "scale": 0.6741542968750001,
+    "shots": 500000,
+    "errors": 1676,
+    "logical_error_rate": 0.003352,
+    "ci_low": 0.0031955593909847356,
+    "ci_high": 0.0035160722422071
   },
   {
     "decoder": "trivial",
@@ -706,12 +706,12 @@
     "noise": "s1.75_x0",
     "spread": 1.75,
     "crosstalk": 0.0,
-    "scale": 0.67073974609375,
-    "shots": 300000,
-    "errors": 41791,
-    "logical_error_rate": 0.13930333333333333,
-    "ci_low": 0.13806886598583126,
-    "ci_high": 0.14054703824464312
+    "scale": 0.6741542968750001,
+    "shots": 500000,
+    "errors": 69968,
+    "logical_error_rate": 0.139936,
+    "ci_low": 0.13897715124208745,
+    "ci_high": 0.1409003816028522
   },
   {
     "decoder": "mlp",
@@ -720,12 +720,12 @@
     "noise": "s1.75_x0",
     "spread": 1.75,
     "crosstalk": 0.0,
-    "scale": 0.67073974609375,
-    "shots": 300000,
-    "errors": 9259,
-    "logical_error_rate": 0.030863333333333333,
-    "ci_low": 0.030250431349008275,
-    "ci_high": 0.03148825006659664
+    "scale": 0.6741542968750001,
+    "shots": 500000,
+    "errors": 8954,
+    "logical_error_rate": 0.017908,
+    "ci_low": 0.0175440907984922,
+    "ci_high": 0.018279317163099745
   },
   {
     "decoder": "convgru",
@@ -734,12 +734,12 @@
     "noise": "s1.75_x0",
     "spread": 1.75,
     "crosstalk": 0.0,
-    "scale": 0.67073974609375,
-    "shots": 300000,
-    "errors": 19465,
-    "logical_error_rate": 0.06488333333333333,
-    "ci_low": 0.06400744871677239,
-    "ci_high": 0.06577036143510936
+    "scale": 0.6741542968750001,
+    "shots": 500000,
+    "errors": 7054,
+    "logical_error_rate": 0.014108,
+    "ci_low": 0.01378481044834882,
+    "ci_high": 0.014438655905114497
   },
   {
     "decoder": "gnn",
@@ -748,12 +748,12 @@
     "noise": "s1.75_x0",
     "spread": 1.75,
     "crosstalk": 0.0,
-    "scale": 0.67073974609375,
-    "shots": 300000,
-    "errors": 6208,
-    "logical_error_rate": 0.020693333333333334,
-    "ci_low": 0.020190024222043447,
-    "ci_high": 0.021208917650706226
+    "scale": 0.6741542968750001,
+    "shots": 500000,
+    "errors": 5258,
+    "logical_error_rate": 0.010516,
+    "ci_low": 0.010236988067156578,
+    "ci_high": 0.010802533481991453
   },
   {
     "decoder": "mwpm_true",
@@ -762,12 +762,12 @@
     "noise": "s0_x0.0005",
     "spread": 0.0,
     "crosstalk": 0.0005,
-    "scale": 0.6741542968750001,
-    "shots": 300000,
-    "errors": 4842,
-    "logical_error_rate": 0.01614,
-    "ci_low": 0.01569522131877813,
-    "ci_high": 0.01659717049971384
+    "scale": 0.672203125,
+    "shots": 500000,
+    "errors": 8013,
+    "logical_error_rate": 0.016026,
+    "ci_low": 0.015681622818099174,
+    "ci_high": 0.016377814062835377
   },
   {
     "decoder": "mwpm_misspecified",
@@ -776,12 +776,12 @@
     "noise": "s0_x0.0005",
     "spread": 0.0,
     "crosstalk": 0.0005,
-    "scale": 0.6741542968750001,
-    "shots": 300000,
-    "errors": 6599,
-    "logical_error_rate": 0.021996666666666668,
-    "ci_low": 0.02147789455924115,
-    "ci_high": 0.02252768060136706
+    "scale": 0.672203125,
+    "shots": 500000,
+    "errors": 10971,
+    "logical_error_rate": 0.021942,
+    "ci_low": 0.02153959674875234,
+    "ci_high": 0.022351749225258268
   },
   {
     "decoder": "trivial",
@@ -790,12 +790,12 @@
     "noise": "s0_x0.0005",
     "spread": 0.0,
     "crosstalk": 0.0005,
-    "scale": 0.6741542968750001,
-    "shots": 300000,
-    "errors": 62799,
-    "logical_error_rate": 0.20933,
-    "ci_low": 0.20787790285441118,
-    "ci_high": 0.21078954130274388
+    "scale": 0.672203125,
+    "shots": 500000,
+    "errors": 103984,
+    "logical_error_rate": 0.207968,
+    "ci_low": 0.20684527645481587,
+    "ci_high": 0.20909521099123096
   },
   {
     "decoder": "mlp",
@@ -804,12 +804,12 @@
     "noise": "s0_x0.0005",
     "spread": 0.0,
     "crosstalk": 0.0005,
-    "scale": 0.6741542968750001,
-    "shots": 300000,
-    "errors": 20256,
-    "logical_error_rate": 0.06752,
-    "ci_low": 0.06662761951321276,
-    "ci_high": 0.0684234564460759
+    "scale": 0.672203125,
+    "shots": 500000,
+    "errors": 18923,
+    "logical_error_rate": 0.037846,
+    "ci_low": 0.0373206046279226,
+    "ci_high": 0.03837849696074006
   },
   {
     "decoder": "convgru",
@@ -818,12 +818,12 @@
     "noise": "s0_x0.0005",
     "spread": 0.0,
     "crosstalk": 0.0005,
-    "scale": 0.6741542968750001,
-    "shots": 300000,
-    "errors": 33469,
-    "logical_error_rate": 0.11156333333333333,
-    "ci_low": 0.11044170440660976,
-    "ci_high": 0.11269491025466065
+    "scale": 0.672203125,
+    "shots": 500000,
+    "errors": 18057,
+    "logical_error_rate": 0.036114,
+    "ci_low": 0.03560039764669958,
+    "ci_high": 0.03663473055636341
   },
   {
     "decoder": "gnn",
@@ -832,12 +832,12 @@
     "noise": "s0_x0.0005",
     "spread": 0.0,
     "crosstalk": 0.0005,
-    "scale": 0.6741542968750001,
-    "shots": 300000,
-    "errors": 20290,
-    "logical_error_rate": 0.06763333333333334,
-    "ci_low": 0.06674025277575488,
-    "ci_high": 0.0685374869476954
+    "scale": 0.672203125,
+    "shots": 500000,
+    "errors": 19704,
+    "logical_error_rate": 0.039408,
+    "ci_low": 0.038872226362756085,
+    "ci_high": 0.0399508512237742
   },
   {
     "decoder": "mwpm_true",
@@ -846,12 +846,12 @@
     "noise": "s1_x0.0005",
     "spread": 1.0,
     "crosstalk": 0.0005,
-    "scale": 0.40684374999999995,
-    "shots": 300000,
-    "errors": 3341,
-    "logical_error_rate": 0.011136666666666666,
-    "ci_low": 0.010767349855302527,
-    "ci_high": 0.01151850343358416
+    "scale": 0.41092901611328114,
+    "shots": 500000,
+    "errors": 5583,
+    "logical_error_rate": 0.011166,
+    "ci_low": 0.010878472194758385,
+    "ci_high": 0.011461039366306392
   },
   {
     "decoder": "mwpm_misspecified",
@@ -860,12 +860,12 @@
     "noise": "s1_x0.0005",
     "spread": 1.0,
     "crosstalk": 0.0005,
-    "scale": 0.40684374999999995,
-    "shots": 300000,
-    "errors": 4284,
-    "logical_error_rate": 0.01428,
-    "ci_low": 0.013861619569301533,
-    "ci_high": 0.014710819884420452
+    "scale": 0.41092901611328114,
+    "shots": 500000,
+    "errors": 7193,
+    "logical_error_rate": 0.014386,
+    "ci_low": 0.014059649979760289,
+    "ci_high": 0.014719812101876647
   },
   {
     "decoder": "trivial",
@@ -874,12 +874,12 @@
     "noise": "s1_x0.0005",
     "spread": 1.0,
     "crosstalk": 0.0005,
-    "scale": 0.40684374999999995,
-    "shots": 300000,
-    "errors": 57050,
-    "logical_error_rate": 0.19016666666666668,
-    "ci_low": 0.18876633568013174,
-    "ci_high": 0.19157493258981434
+    "scale": 0.41092901611328114,
+    "shots": 500000,
+    "errors": 95559,
+    "logical_error_rate": 0.191118,
+    "ci_low": 0.19003053050274832,
+    "ci_high": 0.1922102158651492
   },
   {
     "decoder": "mlp",
@@ -888,12 +888,12 @@
     "noise": "s1_x0.0005",
     "spread": 1.0,
     "crosstalk": 0.0005,
-    "scale": 0.40684374999999995,
-    "shots": 300000,
+    "scale": 0.41092901611328114,
+    "shots": 500000,
     "errors": 15461,
-    "logical_error_rate": 0.05153666666666667,
-    "ci_low": 0.05075123434483248,
-    "ci_high": 0.05233358428637002
+    "logical_error_rate": 0.030922,
+    "ci_low": 0.030445765806908023,
+    "ci_high": 0.03140544217789079
   },
   {
     "decoder": "convgru",
@@ -902,12 +902,12 @@
     "noise": "s1_x0.0005",
     "spread": 1.0,
     "crosstalk": 0.0005,
-    "scale": 0.40684374999999995,
-    "shots": 300000,
-    "errors": 29234,
-    "logical_error_rate": 0.09744666666666667,
-    "ci_low": 0.0963905713947839,
-    "ci_high": 0.09851307146576808
+    "scale": 0.41092901611328114,
+    "shots": 500000,
+    "errors": 14272,
+    "logical_error_rate": 0.028544,
+    "ci_low": 0.028086037188236015,
+    "ci_high": 0.02900920733758124
   },
   {
     "decoder": "gnn",
@@ -916,11 +916,95 @@
     "noise": "s1_x0.0005",
     "spread": 1.0,
     "crosstalk": 0.0005,
-    "scale": 0.40684374999999995,
-    "shots": 300000,
-    "errors": 19584,
-    "logical_error_rate": 0.06528,
-    "ci_low": 0.06440160767613472,
-    "ci_high": 0.06616952565031269
+    "scale": 0.41092901611328114,
+    "shots": 500000,
+    "errors": 16287,
+    "logical_error_rate": 0.032574,
+    "ci_low": 0.03208552299592723,
+    "ci_high": 0.03306965960377382
+  },
+  {
+    "decoder": "mwpm_true",
+    "d": 5,
+    "p": 0.003,
+    "noise": "s1.75_x0.0015",
+    "spread": 1.75,
+    "crosstalk": 0.0015,
+    "scale": 0.34050390624999993,
+    "shots": 500000,
+    "errors": 12576,
+    "logical_error_rate": 0.025152,
+    "ci_low": 0.024721598627163735,
+    "ci_high": 0.025589698021081853
+  },
+  {
+    "decoder": "mwpm_misspecified",
+    "d": 5,
+    "p": 0.003,
+    "noise": "s1.75_x0.0015",
+    "spread": 1.75,
+    "crosstalk": 0.0015,
+    "scale": 0.34050390624999993,
+    "shots": 500000,
+    "errors": 17877,
+    "logical_error_rate": 0.035754,
+    "ci_low": 0.03524288831449017,
+    "ci_high": 0.03627224542043432
+  },
+  {
+    "decoder": "trivial",
+    "d": 5,
+    "p": 0.003,
+    "noise": "s1.75_x0.0015",
+    "spread": 1.75,
+    "crosstalk": 0.0015,
+    "scale": 0.34050390624999993,
+    "shots": 500000,
+    "errors": 113691,
+    "logical_error_rate": 0.227382,
+    "ci_low": 0.22622229673886168,
+    "ci_high": 0.2285458923861876
+  },
+  {
+    "decoder": "mlp",
+    "d": 5,
+    "p": 0.003,
+    "noise": "s1.75_x0.0015",
+    "spread": 1.75,
+    "crosstalk": 0.0015,
+    "scale": 0.34050390624999993,
+    "shots": 500000,
+    "errors": 20792,
+    "logical_error_rate": 0.041584,
+    "ci_low": 0.04103414857659913,
+    "ci_high": 0.04214089557290166
+  },
+  {
+    "decoder": "convgru",
+    "d": 5,
+    "p": 0.003,
+    "noise": "s1.75_x0.0015",
+    "spread": 1.75,
+    "crosstalk": 0.0015,
+    "scale": 0.34050390624999993,
+    "shots": 500000,
+    "errors": 24369,
+    "logical_error_rate": 0.048738,
+    "ci_low": 0.048144623353749215,
+    "ci_high": 0.049338310865370584
+  },
+  {
+    "decoder": "gnn",
+    "d": 5,
+    "p": 0.003,
+    "noise": "s1.75_x0.0015",
+    "spread": 1.75,
+    "crosstalk": 0.0015,
+    "scale": 0.34050390624999993,
+    "shots": 500000,
+    "errors": 31596,
+    "logical_error_rate": 0.063192,
+    "ci_low": 0.06252093499686723,
+    "ci_high": 0.06386977711801345
   }
 ]

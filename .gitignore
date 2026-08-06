@@ -1,10 +1,10 @@
+*.pyc
+.DS_Store
 .venv/
 __pycache__/
-*.pyc
+checkpoints/
 data/
 figures/
-.DS_Store
 hf_dataset/*.parquet
 hf_dataset/manifest.json
-checkpoints/
 hf_model/
