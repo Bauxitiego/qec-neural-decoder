@@ -17,7 +17,7 @@ import numpy as np
 import stim
 
 DISTANCES = (3, 5)
-ERROR_RATES = (0.001, 0.002, 0.003, 0.005, 0.007, 0.010)
+ERROR_RATES = (0.001, 0.003, 0.005, 0.010)
 CODE_TASK = "surface_code:rotated_memory_z"
 
 
