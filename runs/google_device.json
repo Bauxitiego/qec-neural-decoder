@@ -1,0 +1,68 @@
+[
+  {
+    "decoder": "mlp",
+    "d": 3,
+    "rounds": 5,
+    "experiment": "surface_code_bZ_d3_r05_center_3_5",
+    "shots": 10000,
+    "errors": 1850,
+    "logical_error_rate": 0.185,
+    "ci_low": 0.1775108316315327,
+    "ci_high": 0.19273109622946022
+  },
+  {
+    "decoder": "convgru",
+    "d": 3,
+    "rounds": 5,
+    "experiment": "surface_code_bZ_d3_r05_center_3_5",
+    "shots": 10000,
+    "errors": 1557,
+    "logical_error_rate": 0.1557,
+    "ci_low": 0.14872596436954963,
+    "ci_high": 0.16293846662264042
+  },
+  {
+    "decoder": "gnn",
+    "d": 3,
+    "rounds": 5,
+    "experiment": "surface_code_bZ_d3_r05_center_3_5",
+    "shots": 10000,
+    "errors": 1630,
+    "logical_error_rate": 0.163,
+    "ci_low": 0.15589007840465166,
+    "ci_high": 0.17036874600536298
+  },
+  {
+    "decoder": "pymatching",
+    "d": 3,
+    "rounds": 5,
+    "experiment": "surface_code_bZ_d3_r05_center_3_5",
+    "shots": 10000,
+    "errors": 1479,
+    "logical_error_rate": 0.1479,
+    "ci_low": 0.14107721675515542,
+    "ci_high": 0.1549932048316878
+  },
+  {
+    "decoder": "correlated_matching",
+    "d": 3,
+    "rounds": 5,
+    "experiment": "surface_code_bZ_d3_r05_center_3_5",
+    "shots": 10000,
+    "errors": 1376,
+    "logical_error_rate": 0.1376,
+    "ci_low": 0.1309872268405853,
+    "ci_high": 0.14449110540329987
+  },
+  {
+    "decoder": "trivial",
+    "d": 3,
+    "rounds": 5,
+    "experiment": "surface_code_bZ_d3_r05_center_3_5",
+    "shots": 10000,
+    "errors": 2934,
+    "logical_error_rate": 0.2934,
+    "ci_low": 0.28455642298290457,
+    "ci_high": 0.30240225097290846
+  }
+]
