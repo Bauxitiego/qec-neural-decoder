@@ -7,3 +7,4 @@ figures/
 hf_dataset/*.parquet
 hf_dataset/manifest.json
 checkpoints/
+hf_model/
