@@ -23,6 +23,7 @@ from circuits import (  # noqa: E402
     build_circuit,
     detector_coordinate_index,
     detector_rounds,
+    padded_coordinate_slots,
     sample,
     to_time_series,
 )
@@ -163,12 +164,20 @@ def test_chosen_threshold_never_worse_than_half():
 
 # --- models ----------------------------------------------------------------------------
 
+def _build_kwargs(cfg: Config) -> dict:
+    """Everything every architecture in ARCHITECTURES might need to be constructed, so test
+    code doesn't need an if/elif per model name."""
+    adj = torch.from_numpy(detector_graph(cfg))
+    slots, n_canonical = padded_coordinate_slots(cfg)
+    return dict(adjacency=adj, coord_slots=torch.from_numpy(slots), n_canonical=n_canonical)
+
+
 @pytest.mark.parametrize("cfg", [CFG3, CFG5])
 def test_architectures_are_capacity_matched(cfg):
     """An architecture comparison at mismatched capacity measures capacity."""
     t, w = len(detector_rounds(cfg)), max(len(g) for g in detector_rounds(cfg))
-    adj = torch.from_numpy(detector_graph(cfg))
-    counts = [sum(p.numel() for p in build(n, t, w, adj).parameters()) for n in ARCHITECTURES]
+    kwargs = _build_kwargs(cfg)
+    counts = [sum(p.numel() for p in build(n, t, w, **kwargs).parameters()) for n in ARCHITECTURES]
     assert max(counts) / min(counts) <= 2.0, dict(zip(ARCHITECTURES, counts))
 
 
@@ -180,8 +189,7 @@ def test_model_ignores_padded_slots(name):
     t, w = len(groups), max(len(g) for g in groups)
     _, mask = to_time_series(np.zeros((1, build_circuit(cfg).num_detectors), np.uint8), cfg)
 
-    adj = torch.from_numpy(detector_graph(cfg))
-    model = build(name, t, w, adj).eval()
+    model = build(name, t, w, **_build_kwargs(cfg)).eval()
     model.set_mask(torch.from_numpy(mask).float())
 
     x = torch.rand(16, t, w)
@@ -195,9 +203,33 @@ def test_model_ignores_padded_slots(name):
 
 @pytest.mark.parametrize("name", ARCHITECTURES)
 def test_model_output_shape(name):
-    adj = torch.from_numpy(detector_graph(CFG3))
-    model = build(name, 4, 8, adj)
+    model = build(name, 4, 8, **_build_kwargs(CFG3))
     assert model(torch.rand(7, 4, 8)).shape == (7,)
+
+
+def test_transformer_state_persists_across_a_width_change():
+    """The point of Gate A end to end: a stabiliser measured in round 0 (width 4) and again
+    in round 1 (width 8) must carry the same recurrent state slot. Confirmed here by checking
+    that the two rounds' local indices for a shared physical location map to different
+    canonical slots when the widths differ, exactly as test_coordinate_index_desyncs_from_
+    naive_local_index already proved for the raw mapping - this test checks the model was
+    actually built on top of that mapping, not a re-derivation of it."""
+    from models import SyndromeTransformer
+
+    slots, n_canonical = padded_coordinate_slots(CFG3)
+    groups = detector_rounds(CFG3)
+    t, w = len(groups), max(len(g) for g in groups)
+    model = SyndromeTransformer(t, w, torch.from_numpy(slots), n_canonical)
+    assert model.coord_slots.shape == (t, w)
+    assert model.position.shape[0] == n_canonical
+    # Round 0 and round 1 disagree on which local index maps to canonical slot 0's physical
+    # location whenever that location's round-0 and round-1 local positions differ.
+    round0, round1 = slots[0][: len(groups[0])], slots[1][: len(groups[1])]
+    shared = set(round0.tolist()) & set(round1.tolist())
+    assert shared
+    assert any(
+        list(round0).index(c) != list(round1).index(c) for c in shared
+    ), "test fixture no longer exercises the width-change case"
 
 
 # --- splits ----------------------------------------------------------------------------

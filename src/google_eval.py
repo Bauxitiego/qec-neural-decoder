@@ -30,7 +30,14 @@ import torch
 sys.path.insert(0, str(Path(__file__).parent))
 from baseline import wilson_interval  # noqa: E402
 from dataset import Split  # noqa: E402
-from google_data import available, detector_rounds, load, reference_decoders, to_time_series  # noqa: E402
+from google_data import (  # noqa: E402
+    available,
+    detector_rounds,
+    load,
+    padded_coordinate_slots,
+    reference_decoders,
+    to_time_series,
+)
 from models import ARCHITECTURES, build  # noqa: E402
 from train import choose_threshold, errors_at, pick_device, probabilities  # noqa: E402
 import train as trainmod  # noqa: E402
@@ -140,10 +147,12 @@ def main() -> None:
 
         adj = torch.from_numpy(detector_graph(exp)).to(device)
         steps, width = series.shape[1], series.shape[2]
+        slots, n_canonical = padded_coordinate_slots(exp)
+        coord_slots = torch.from_numpy(slots).to(device)
 
         for arch in ARCHITECTURES:
             torch.manual_seed(0)
-            model = build(arch, steps, width, adj).to(device)
+            model = build(arch, steps, width, adj, coord_slots, n_canonical).to(device)
             model.set_mask(torch.from_numpy(mask).float().to(device))
             opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=1e-4)
             loss_fn = torch.nn.BCEWithLogitsLoss()

@@ -133,6 +133,29 @@ def detector_coordinate_index(
     return canonical, slot_to_canonical
 
 
+def padded_coordinate_slots(cfg: Config, circuit: stim.Circuit | None = None) -> tuple[np.ndarray, int]:
+    """`detector_coordinate_index`, reshaped to the same [time, width] padding convention
+    `to_time_series` uses, so a model can index it with the tensors it already receives.
+
+    Padded slots get canonical index 0 - never trusted on its own, only ever read where the
+    existing `mask` says the slot is real, same as every other padded-but-present value in
+    this pipeline.
+
+    Returns:
+        slots: int64 [time, width], slots[t, j] is the canonical physical-location index for
+            padded position (t, j).
+        n_canonical: number of distinct physical locations, i.e. the recurrent state width a
+            model indexed by this should allocate.
+    """
+    canonical, slot_to_canonical = detector_coordinate_index(cfg, circuit)
+    groups = detector_rounds(cfg)
+    width = max(len(g) for g in groups)
+    slots = np.zeros((len(groups), width), dtype=np.int64)
+    for t, mapping in enumerate(slot_to_canonical):
+        slots[t, : len(mapping)] = mapping
+    return slots, len(canonical)
+
+
 def to_time_series(dets: np.ndarray, cfg: Config) -> tuple[np.ndarray, np.ndarray]:
     """Reshape flat detection events into [shots, time, width], zero-padded, plus a mask.
 

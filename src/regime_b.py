@@ -32,7 +32,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
 from baseline import wilson_interval  # noqa: E402
-from circuits import Config, build_circuit  # noqa: E402
+from circuits import Config, build_circuit, padded_coordinate_slots  # noqa: E402
 from dataset import TEST_SEED, detector_graph, make_dataset  # noqa: E402
 from models import ARCHITECTURES  # noqa: E402
 from noise import SWEEP, NoiseB, calibrated_circuit  # noqa: E402
@@ -103,8 +103,11 @@ def main() -> None:
 
             tr, va, te = make_dataset(cfg, N_TRAIN, N_VAL, N_TEST, circuit)
             adj = torch.from_numpy(detector_graph(cfg, circuit)).to(device)
+            slots, n_canonical = padded_coordinate_slots(cfg, circuit)
+            coord_slots = torch.from_numpy(slots).to(device)
             for name in ARCHITECTURES:
-                r = train_one(name, cfg, noise.label, tr, va, te, adj, device)
+                r = train_one(name, cfg, noise.label, tr, va, te, adj, device,
+                               coord_slots=coord_slots, n_canonical=n_canonical)
                 rows.append({
                     "decoder": name, "d": d, "p": P, "noise": noise.label,
                     "spread": noise.spread, "crosstalk": noise.crosstalk, "scale": scale,

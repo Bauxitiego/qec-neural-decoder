@@ -164,6 +164,28 @@ def detector_rounds(exp: Experiment) -> list[list[int]]:
     return groups
 
 
+def padded_coordinate_slots(exp: Experiment) -> tuple[np.ndarray, int]:
+    """Same purpose as circuits.padded_coordinate_slots, for real device data: a [time,
+    width] array of canonical physical-location indices per padded slot, plus the count of
+    distinct physical locations. Real Sycamore experiments run 25 rounds, so the width
+    change between the short first/last rounds and the many repeated middle rounds is the
+    same hazard the simulated pipeline has, just spread over more rounds - the fix is
+    identical, index recurrent state by (x, y), not by array position."""
+    circuit = stim.Circuit.from_file(exp.directory / "circuit_noisy.stim")
+    coords = circuit.get_detector_coordinates()
+    groups = detector_rounds(exp)
+
+    canonical = sorted({(coords[d][0], coords[d][1]) for g in groups for d in g})
+    index_of = {xy: i for i, xy in enumerate(canonical)}
+
+    width = max(len(g) for g in groups)
+    slots = np.zeros((len(groups), width), dtype=np.int64)
+    for t, g in enumerate(groups):
+        for j, d in enumerate(g):
+            slots[t, j] = index_of[(coords[d][0], coords[d][1])]
+    return slots, len(canonical)
+
+
 def to_time_series(dets: np.ndarray, exp: Experiment) -> tuple[np.ndarray, np.ndarray]:
     """Reshape into [shots, time, width], zero-padded, plus a mask. Same contract as the
     simulated pipeline, so the identical model code runs on both."""

@@ -25,7 +25,7 @@ import torch.nn as nn
 
 sys.path.insert(0, str(Path(__file__).parent))
 from baseline import wilson_interval  # noqa: E402
-from circuits import Config  # noqa: E402
+from circuits import Config, padded_coordinate_slots  # noqa: E402
 from dataset import Split, detector_graph, make_dataset  # noqa: E402
 from models import build  # noqa: E402
 
@@ -114,10 +114,11 @@ def evaluate(model: nn.Module, split: Split, device: torch.device,
 def train_one(
     name: str, cfg: Config, regime: str, tr: Split, va: Split, te: Split,
     adjacency: torch.Tensor | None, device: torch.device, quiet: bool = True,
+    coord_slots: torch.Tensor | None = None, n_canonical: int | None = None,
 ) -> Result:
     torch.manual_seed(0)
     time_steps, width = tr.x.shape[1], tr.x.shape[2]
-    model = build(name, time_steps, width, adjacency).to(device)
+    model = build(name, time_steps, width, adjacency, coord_slots, n_canonical).to(device)
     model.set_mask(torch.from_numpy(tr.mask).float().to(device))
     params = sum(p.numel() for p in model.parameters())
 
@@ -245,10 +246,13 @@ def run(configs: list[Config], architectures: list[str], regime: str,
         circuit = circuit_fn(cfg) if circuit_fn else None
         tr, va, te = make_dataset(cfg, N_TRAIN, N_VAL, N_TEST, circuit)
         adj = torch.from_numpy(detector_graph(cfg, circuit)).to(device)
+        slots, n_canonical = padded_coordinate_slots(cfg, circuit)
+        coord_slots = torch.from_numpy(slots).to(device)
         print(f"{cfg.label}  regime {regime}  train flip {tr.flip_rate:.4f}")
 
         for name in architectures:
-            r = train_one(name, cfg, regime, tr, va, te, adj, device)
+            r = train_one(name, cfg, regime, tr, va, te, adj, device,
+                           coord_slots=coord_slots, n_canonical=n_canonical)
             results.append(r)
             print(
                 f"    {name:<8} err {r.logical_error_rate:.5f} "
