@@ -18,7 +18,14 @@ SRC = Path(__file__).resolve().parent.parent / "src"
 sys.path.insert(0, str(SRC))
 
 from baseline import wilson_interval  # noqa: E402
-from circuits import Config, build_circuit, detector_rounds, sample, to_time_series  # noqa: E402
+from circuits import (  # noqa: E402
+    Config,
+    build_circuit,
+    detector_coordinate_index,
+    detector_rounds,
+    sample,
+    to_time_series,
+)
 from dataset import detector_graph, make_dataset  # noqa: E402
 from models import ARCHITECTURES, build  # noqa: E402
 from noise import NoiseB, build_circuit_b, calibrated_circuit, syndrome_density  # noqa: E402
@@ -82,6 +89,50 @@ def test_graph_rows_normalised_and_padding_isolated(cfg):
     live = sums > 0
     assert np.allclose(sums[live], 1.0), "live rows are not row-normalised"
     assert np.allclose(sums[~live], 0.0), "padded slots have edges"
+
+
+# --- coordinate-indexed recurrence (Gate A) ---------------------------------------------
+
+@pytest.mark.parametrize("cfg", [CFG3, CFG5])
+def test_coordinate_index_covers_every_detector(cfg):
+    groups = detector_rounds(cfg)
+    canonical, slot_to_canonical = detector_coordinate_index(cfg)
+    assert [len(m) for m in slot_to_canonical] == [len(g) for g in groups]
+    assert max(m.max() for m in slot_to_canonical) == len(canonical) - 1
+
+
+def test_coordinate_index_desyncs_from_naive_local_index():
+    """This is the bug Gate A exists to catch. Round 0 has 4 detectors, round 1 has 8, so a
+    recurrent state carried forward by raw array position would silently pair up whatever
+    happens to share an index, not whatever shares a physical location. Confirm the two
+    disagree, then confirm the coordinate mapping is the one that's actually right."""
+    canonical, slot_to_canonical = detector_coordinate_index(CFG3)
+    round0, round1 = slot_to_canonical[0], slot_to_canonical[1]
+
+    shared = set(round0.tolist()) & set(round1.tolist())
+    assert shared, "rounds 0 and 1 share no physical stabiliser - picked the wrong pair"
+
+    naive_index_agrees = all(
+        np.where(round0 == c)[0][0] == np.where(round1 == c)[0][0] for c in shared
+    )
+    assert not naive_index_agrees, (
+        "naive local-index carry happened to agree with physical identity here - "
+        "this test needs a config where it doesn't, or the bug it guards against is gone"
+    )
+
+
+@pytest.mark.parametrize("cfg", [CFG3, CFG5])
+def test_coordinate_index_stable_across_repeated_middle_rounds(cfg):
+    """Middle rounds share the same physical stabiliser layout. Two middle rounds mapping
+    the same local index to different canonical slots means either stim's detector ordering
+    assumption broke or the mapping itself has a bug - the fix must not introduce its own
+    inconsistency while removing the original one."""
+    groups = detector_rounds(cfg)
+    _, slot_to_canonical = detector_coordinate_index(cfg)
+    widest = max(len(g) for g in groups)
+    middle = [i for i, g in enumerate(groups) if len(g) == widest]
+    assert len(middle) >= 2, "no repeated middle rounds to compare"
+    assert np.array_equal(slot_to_canonical[middle[0]], slot_to_canonical[middle[1]])
 
 
 # --- metrics ---------------------------------------------------------------------------

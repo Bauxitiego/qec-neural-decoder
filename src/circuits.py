@@ -100,6 +100,39 @@ def detector_rounds(cfg: Config) -> list[list[int]]:
     return groups
 
 
+def detector_coordinate_index(
+    cfg: Config, circuit: stim.Circuit | None = None
+) -> tuple[list[tuple[float, float]], list[np.ndarray]]:
+    """Physical (x, y) identity for every detector slot, and each round's mapping onto it.
+
+    Padded array position does not mean the same physical stabiliser across rounds: the
+    first and last rounds carry fewer detectors than the middle ones (Z-stabilisers only,
+    then data-qubit measurements), so local index 0 in round 0 and local index 0 in round 1
+    can land on, and do land on, different physical locations. Anything that carries
+    recurrent state across rounds by array index rather than by (x, y) would silently merge
+    two unrelated stabilisers' histories right at that boundary. Checked directly against
+    stim's own detector coordinates before relying on this, not assumed.
+
+    Returns:
+        canonical: sorted list of every distinct (x, y) that appears in any round.
+        slot_to_canonical: one array per round; slot_to_canonical[t][j] is the index into
+            `canonical` for the j-th (sorted) detector in round t, matching the same
+            per-round ordering `detector_rounds` and `to_time_series` use.
+    """
+    circuit = circuit if circuit is not None else build_circuit(cfg)
+    coords = circuit.get_detector_coordinates()
+    groups = detector_rounds(cfg)
+
+    canonical = sorted({(coords[d][0], coords[d][1]) for g in groups for d in g})
+    index_of = {xy: i for i, xy in enumerate(canonical)}
+
+    slot_to_canonical = [
+        np.array([index_of[(coords[d][0], coords[d][1])] for d in g], dtype=np.int64)
+        for g in groups
+    ]
+    return canonical, slot_to_canonical
+
+
 def to_time_series(dets: np.ndarray, cfg: Config) -> tuple[np.ndarray, np.ndarray]:
     """Reshape flat detection events into [shots, time, width], zero-padded, plus a mask.
 
