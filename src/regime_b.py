@@ -67,11 +67,19 @@ def flat_shots(circuit: stim.Circuit, shots: int, seed: int) -> tuple[np.ndarray
     return dets, obs[:, 0]
 
 
-def main() -> None:
+def main(architectures: list[str] | None = None) -> None:
+    """`architectures` restricts which decoders get (re)trained this run. Existing rows for
+    decoders not in this list are kept as-is rather than retrained - added when the
+    transformer decoder joined the other three, so its 12 new runs don't force redoing 36
+    already-good ones."""
     trainmod.N_TRAIN, trainmod.N_VAL, trainmod.N_TEST = N_TRAIN, N_VAL, N_TEST
     trainmod.EPOCHS = EPOCHS
     device = pick_device()
-    rows: list[dict] = []
+    architectures = architectures if architectures is not None else list(ARCHITECTURES)
+
+    out_path = RUNS / "regime_b.json"
+    rows: list[dict] = json.loads(out_path.read_text()) if out_path.exists() else []
+    have = {(r["d"], r["noise"], r["decoder"]) for r in rows}
 
     for d in DISTANCES:
         cfg = Config(d, d, P)
@@ -89,6 +97,8 @@ def main() -> None:
 
             for label, errors in (("mwpm_true", e_true), ("mwpm_misspecified", e_mis),
                                   ("trivial", trivial)):
+                if (d, noise.label, label) in have:
+                    continue
                 lo, hi = wilson_interval(errors, N_TEST)
                 rows.append({
                     "decoder": label, "d": d, "p": P, "noise": noise.label,
@@ -96,16 +106,23 @@ def main() -> None:
                     "shots": N_TEST, "errors": errors, "logical_error_rate": errors / N_TEST,
                     "ci_low": lo, "ci_high": hi,
                 })
+                have.add((d, noise.label, label))
 
             print(f"d{d} {noise.label:>16}  scale {scale:.3f}  "
                   f"mwpm_true {e_true / N_TEST:.5f}  mwpm_mis {e_mis / N_TEST:.5f}  "
                   f"trivial {trivial / N_TEST:.5f}")
 
+            pending = [n for n in architectures if (d, noise.label, n) not in have]
+            if not pending:
+                print("     (all decoders already recorded, skipped)")
+                print()
+                continue
+
             tr, va, te = make_dataset(cfg, N_TRAIN, N_VAL, N_TEST, circuit)
             adj = torch.from_numpy(detector_graph(cfg, circuit)).to(device)
             slots, n_canonical = padded_coordinate_slots(cfg, circuit)
             coord_slots = torch.from_numpy(slots).to(device)
-            for name in ARCHITECTURES:
+            for name in pending:
                 r = train_one(name, cfg, noise.label, tr, va, te, adj, device,
                                coord_slots=coord_slots, n_canonical=n_canonical)
                 rows.append({
@@ -115,6 +132,7 @@ def main() -> None:
                     "logical_error_rate": r.logical_error_rate,
                     "ci_low": r.ci_low, "ci_high": r.ci_high,
                 })
+                have.add((d, noise.label, name))
                 print(f"     {name:<8} {r.logical_error_rate:.5f} "
                       f"[{r.ci_low:.5f}, {r.ci_high:.5f}]  {r.train_seconds:>6.1f}s")
 
@@ -126,9 +144,10 @@ def main() -> None:
                 torch.cuda.empty_cache()
 
             RUNS.mkdir(exist_ok=True)
-            (RUNS / "regime_b.json").write_text(json.dumps(rows, indent=2))
+            out_path.write_text(json.dumps(rows, indent=2))
             print()
 
 
 if __name__ == "__main__":
-    main()
+    archs = os.environ["QEC_ARCHS"].split(",") if "QEC_ARCHS" in os.environ else None
+    main(archs)

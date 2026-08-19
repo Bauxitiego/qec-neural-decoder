@@ -12,10 +12,16 @@ intervals overlap are reported as indistinguishable, never ranked.
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNS = ROOT / "runs"
+sys.path.insert(0, str(ROOT / "src"))
+
+from circuits import DISTANCES, ERROR_RATES  # noqa: E402
+from models import ARCHITECTURES  # noqa: E402
+from noise import SWEEP  # noqa: E402
 
 
 def load(name: str):
@@ -28,7 +34,7 @@ def separated(a: dict, b: dict) -> bool:
 
 
 def best_neural(rows: dict[str, dict]) -> tuple[str, dict] | None:
-    nets = {k: v for k, v in rows.items() if k in ("mlp", "convgru", "gnn")}
+    nets = {k: v for k, v in rows.items() if k in ARCHITECTURES}
     if not nets:
         return None
     name = min(nets, key=lambda k: nets[k]["logical_error_rate"])
@@ -77,8 +83,7 @@ def build() -> dict:
             "trivial": rows.get("trivial", {}).get("logical_error_rate"),
             "mwpm_true": true["logical_error_rate"] if true else None,
             "mwpm_misspecified": mis["logical_error_rate"],
-            **{k: v["logical_error_rate"] for k, v in rows.items()
-               if k in ("mlp", "convgru", "gnn")},
+            **{k: v["logical_error_rate"] for k, v in rows.items() if k in ARCHITECTURES},
             "best_neural": name,
             "verdict_vs_misspecified": ("indistinguishable" if not separated(best, mis)
                                         else "neural" if best["logical_error_rate"] < mis["logical_error_rate"]
@@ -109,11 +114,19 @@ def build() -> dict:
                 else "neural" if best["logical_error_rate"] < pm["logical_error_rate"] else "mwpm")
         out["device"].append(entry)
 
+    # Expected totals derived from the same constants the sweeps iterate over, not hardcoded
+    # numbers - a hardcoded "/24" silently goes stale the moment a fourth architecture joins
+    # the comparison, which is exactly what happened here.
     a_done = len(load("neural_regimeA.json") or [])
+    a_expected = len(DISTANCES) * len(ERROR_RATES) * len(ARCHITECTURES)
     b_done = len(load("regime_b.json") or [])
+    b_expected = len(DISTANCES) * len(SWEEP) * (3 + len(ARCHITECTURES))  # 3 reference rows
     d_done = len(load("google_device.json") or [])
-    out["completeness"] = {"regime_a": f"{a_done}/24", "regime_b": f"{b_done}/72",
-                           "device": f"{d_done}/24"}
+    out["completeness"] = {
+        "regime_a": f"{a_done}/{a_expected}",
+        "regime_b": f"{b_done}/{b_expected}",
+        "device": f"{d_done} recorded",
+    }
     return out
 
 
@@ -123,16 +136,18 @@ def to_markdown(res: dict) -> str:
               f"regime B {res['completeness']['regime_b']}, "
               f"device {res['completeness']['device']}.", ""]
 
+    arch_header = " | ".join(ARCHITECTURES)
+    arch_cols = " | ".join("---" for _ in ARCHITECTURES)
+
     if res["regime_a"]:
         lines += ["## Regime A, uniform noise (the control)", "",
-                  "| d | p | trivial | MWPM | mlp | convgru | gnn | winner |",
-                  "|---|---|---|---|---|---|---|---|"]
+                  f"| d | p | trivial | MWPM | {arch_header} | winner |",
+                  f"|---|---|---|---|{arch_cols}|---|"]
         for r in res["regime_a"]:
+            archs = " | ".join(f"{r.get(a, float('nan')):.5f}" for a in ARCHITECTURES)
             lines.append(
                 f"| {r['d']} | {r['p']:g} | {r.get('trivial', float('nan')):.5f} | "
-                f"{r['mwpm']:.5f} | {r.get('mlp', float('nan')):.5f} | "
-                f"{r.get('convgru', float('nan')):.5f} | {r.get('gnn', float('nan')):.5f} | "
-                f"{r['verdict']} |")
+                f"{r['mwpm']:.5f} | {archs} | {r['verdict']} |")
         lines.append("")
 
     if res["regime_b"]:

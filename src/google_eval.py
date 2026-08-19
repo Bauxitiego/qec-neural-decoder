@@ -20,6 +20,7 @@ Caveats that belong on any number this produces:
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -116,10 +117,16 @@ def split_shots(series: np.ndarray, obs: np.ndarray, mask: np.ndarray):
     return parts, idx_test
 
 
-def main() -> None:
+def main(architectures: list[str] | None = None) -> None:
+    """`architectures` restricts which decoders get (re)trained this run - same reasoning as
+    regime_b.main: existing rows for decoders not in this list are kept, not retrained."""
     trainmod.EPOCHS = EPOCHS
     device = pick_device()
-    rows: list[dict] = []
+    architectures = architectures if architectures is not None else list(ARCHITECTURES)
+
+    out_path = RUNS / "google_device.json"
+    rows: list[dict] = json.loads(out_path.read_text()) if out_path.exists() else []
+    have = {(r["d"], r["rounds"], r["decoder"]) for r in rows}
 
     chosen = []
     seen = set()
@@ -132,6 +139,11 @@ def main() -> None:
     print(f"device {device}   {len(chosen)} experiments   {EPOCHS} epochs\n")
 
     for exp in chosen:
+        pending = [a for a in architectures if (exp.distance, exp.rounds, a) not in have]
+        if not pending:
+            print(f"{exp.directory.name}  (all requested decoders already recorded, skipped)\n")
+            continue
+
         dets, obs = load(exp)
         series, mask = to_time_series(dets, exp)
         (tr, va, te), idx_test = split_shots(series, obs, mask)
@@ -150,7 +162,7 @@ def main() -> None:
         slots, n_canonical = padded_coordinate_slots(exp)
         coord_slots = torch.from_numpy(slots).to(device)
 
-        for arch in ARCHITECTURES:
+        for arch in pending:
             torch.manual_seed(0)
             model = build(arch, steps, width, adj, coord_slots, n_canonical).to(device)
             model.set_mask(torch.from_numpy(mask).float().to(device))
@@ -187,23 +199,29 @@ def main() -> None:
                 "experiment": exp.directory.name, "shots": len(te), "errors": errors,
                 "logical_error_rate": errors / len(te), "ci_low": lo, "ci_high": hi,
             })
+            have.add((exp.distance, exp.rounds, arch))
             print(f"     {arch:<22} {errors / len(te):.5f}   [{lo:.5f}, {hi:.5f}]  "
                   f"held-out {len(te):,} shots")
 
         for name, (err, n) in refs.items():
+            if (exp.distance, exp.rounds, name) in have:
+                continue
             lo, hi = wilson_interval(err, n)
             rows.append({
                 "decoder": name, "d": exp.distance, "rounds": exp.rounds,
                 "experiment": exp.directory.name, "shots": n, "errors": err,
                 "logical_error_rate": err / n, "ci_low": lo, "ci_high": hi,
             })
-        t_err = int(te.y.sum())
-        lo, hi = wilson_interval(t_err, len(te))
-        rows.append({
-            "decoder": "trivial", "d": exp.distance, "rounds": exp.rounds,
-            "experiment": exp.directory.name, "shots": len(te), "errors": t_err,
-            "logical_error_rate": t_err / len(te), "ci_low": lo, "ci_high": hi,
-        })
+            have.add((exp.distance, exp.rounds, name))
+        if (exp.distance, exp.rounds, "trivial") not in have:
+            t_err = int(te.y.sum())
+            lo, hi = wilson_interval(t_err, len(te))
+            rows.append({
+                "decoder": "trivial", "d": exp.distance, "rounds": exp.rounds,
+                "experiment": exp.directory.name, "shots": len(te), "errors": t_err,
+                "logical_error_rate": t_err / len(te), "ci_low": lo, "ci_high": hi,
+            })
+            have.add((exp.distance, exp.rounds, "trivial"))
 
         # Free per-experiment arrays and the MPS cache before the next config.
         del tr, va, te, adj
@@ -213,9 +231,10 @@ def main() -> None:
             torch.cuda.empty_cache()
 
         RUNS.mkdir(exist_ok=True)
-        (RUNS / "google_device.json").write_text(json.dumps(rows, indent=2))
+        out_path.write_text(json.dumps(rows, indent=2))
         print()
 
 
 if __name__ == "__main__":
-    main()
+    archs = os.environ["QEC_ARCHS"].split(",") if "QEC_ARCHS" in os.environ else None
+    main(archs)

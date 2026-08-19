@@ -270,11 +270,14 @@ if __name__ == "__main__":
     from circuits import DISTANCES, ERROR_RATES
     from models import ARCHITECTURES
 
+    # QEC_ARCHS restricts which decoders (re)train this run, matching resume's per-config
+    # skip: a config is only skipped when every requested architecture is already recorded,
+    # so filtering here is what lets a new architecture join without redoing the old ones.
+    archs = os.environ["QEC_ARCHS"].split(",") if "QEC_ARCHS" in os.environ else list(ARCHITECTURES)
+
     if len(sys.argv) > 1 and sys.argv[1] == "pilot":
         cfgs = [Config(3, 3, 0.003)]
-        archs = list(ARCHITECTURES)
     else:
         cfgs = [Config(d, d, p) for d in DISTANCES for p in ERROR_RATES]
-        archs = list(ARCHITECTURES)
 
     run(cfgs, archs, regime="A", out_name="neural_regimeA.json")
