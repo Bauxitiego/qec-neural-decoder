@@ -229,5 +229,93 @@
     "logical_error_rate": 0.3869,
     "ci_low": 0.3773991734370536,
     "ci_high": 0.39648769018541713
+  },
+  {
+    "decoder": "transformer",
+    "d": 3,
+    "rounds": 5,
+    "experiment": "surface_code_bZ_d3_r05_center_3_5",
+    "shots": 10000,
+    "errors": 1409,
+    "logical_error_rate": 0.1409,
+    "ci_low": 0.13421861391385823,
+    "ci_high": 0.14785718384767368
+  },
+  {
+    "decoder": "transformer",
+    "d": 3,
+    "rounds": 25,
+    "experiment": "surface_code_bZ_d3_r25_center_3_5",
+    "shots": 10000,
+    "errors": 4864,
+    "logical_error_rate": 0.4864,
+    "ci_low": 0.4766107282096511,
+    "ci_high": 0.4961997169297441
+  },
+  {
+    "decoder": "transformer",
+    "d": 5,
+    "rounds": 5,
+    "experiment": "surface_code_bZ_d5_r05_center_5_5",
+    "shots": 10000,
+    "errors": 3892,
+    "logical_error_rate": 0.3892,
+    "ci_low": 0.37968793991035826,
+    "ci_high": 0.3987971572547147
+  },
+  {
+    "decoder": "transformer",
+    "d": 5,
+    "rounds": 25,
+    "experiment": "surface_code_bZ_d5_r25_center_5_5",
+    "shots": 10000,
+    "errors": 5052,
+    "logical_error_rate": 0.5052,
+    "ci_low": 0.4954004146700031,
+    "ci_high": 0.5149955916002281
+  },
+  {
+    "decoder": "pymatching",
+    "d": 5,
+    "rounds": 25,
+    "experiment": "surface_code_bZ_d5_r25_center_5_5",
+    "shots": 10000,
+    "errors": 4318,
+    "logical_error_rate": 0.4318,
+    "ci_low": 0.42211961089519295,
+    "ci_high": 0.4415327684067743
+  },
+  {
+    "decoder": "correlated_matching",
+    "d": 5,
+    "rounds": 25,
+    "experiment": "surface_code_bZ_d5_r25_center_5_5",
+    "shots": 10000,
+    "errors": 4065,
+    "logical_error_rate": 0.4065,
+    "ci_low": 0.39691055969033234,
+    "ci_high": 0.41616125064300985
+  },
+  {
+    "decoder": "tensor_network",
+    "d": 5,
+    "rounds": 25,
+    "experiment": "surface_code_bZ_d5_r25_center_5_5",
+    "shots": 10000,
+    "errors": 3804,
+    "logical_error_rate": 0.3804,
+    "ci_low": 0.3709321351213708,
+    "ci_high": 0.38995972066331086
+  },
+  {
+    "decoder": "trivial",
+    "d": 5,
+    "rounds": 25,
+    "experiment": "surface_code_bZ_d5_r25_center_5_5",
+    "shots": 10000,
+    "errors": 5052,
+    "logical_error_rate": 0.5052,
+    "ci_low": 0.4954004146700031,
+    "ci_high": 0.5149955916002281
   }
 ]
