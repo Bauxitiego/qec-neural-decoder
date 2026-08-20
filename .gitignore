@@ -8,3 +8,5 @@ figures/
 hf_dataset/*.parquet
 hf_dataset/manifest.json
 hf_model/
+*.log
+data_download.log

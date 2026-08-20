@@ -8,6 +8,7 @@
       "mlp": 0.000916,
       "convgru": 0.001246,
       "gnn": 0.001298,
+      "transformer": 0.0016566666666666667,
       "best_neural": "mlp",
       "verdict": "indistinguishable",
       "ratio_mwpm_over_neural": 0.7860262008733625
@@ -20,6 +21,7 @@
       "mlp": 0.006174,
       "convgru": 0.006862,
       "gnn": 0.008296,
+      "transformer": 0.010183333333333334,
       "best_neural": "mlp",
       "verdict": "indistinguishable",
       "ratio_mwpm_over_neural": 1.0382248137350178
@@ -32,6 +34,7 @@
       "mlp": 0.016088,
       "convgru": 0.017218,
       "gnn": 0.01842,
+      "transformer": 0.026606666666666667,
       "best_neural": "mlp",
       "verdict": "indistinguishable",
       "ratio_mwpm_over_neural": 1.03682293583275
@@ -44,6 +47,7 @@
       "mlp": 0.055618,
       "convgru": 0.05758,
       "gnn": 0.062736,
+      "transformer": 0.06750666666666667,
       "best_neural": "mlp",
       "verdict": "neural",
       "ratio_mwpm_over_neural": 1.088876281625477
@@ -56,6 +60,7 @@
       "mlp": 0.003266,
       "convgru": 0.003134,
       "gnn": 0.00262,
+      "transformer": 0.007563333333333333,
       "best_neural": "gnn",
       "verdict": "mwpm",
       "ratio_mwpm_over_neural": 0.03625954198473283
@@ -68,6 +73,7 @@
       "mlp": 0.019996,
       "convgru": 0.016982,
       "gnn": 0.011112,
+      "transformer": 0.04353666666666667,
       "best_neural": "gnn",
       "verdict": "mwpm",
       "ratio_mwpm_over_neural": 0.3041756659467243
@@ -80,6 +86,7 @@
       "mlp": 0.05319,
       "convgru": 0.044748,
       "gnn": 0.037362,
+      "transformer": 0.08963,
       "best_neural": "gnn",
       "verdict": "mwpm",
       "ratio_mwpm_over_neural": 0.37511067819450467
@@ -92,6 +99,7 @@
       "mlp": 0.197032,
       "convgru": 0.173618,
       "gnn": 0.154774,
+      "transformer": 0.23445,
       "best_neural": "gnn",
       "verdict": "mwpm",
       "ratio_mwpm_over_neural": 0.52470383584708
@@ -109,6 +117,7 @@
       "mlp": 0.006174,
       "convgru": 0.00699,
       "gnn": 0.008296,
+      "transformer": 0.010183333333333334,
       "best_neural": "mlp",
       "verdict_vs_misspecified": "indistinguishable",
       "ratio_misspecified_over_neural": 1.0557175251052804,
@@ -126,6 +135,7 @@
       "mlp": 0.015356,
       "convgru": 0.016322,
       "gnn": 0.016928,
+      "transformer": 0.019866666666666668,
       "best_neural": "mlp",
       "verdict_vs_misspecified": "neural",
       "ratio_misspecified_over_neural": 1.846444386559,
@@ -143,6 +153,7 @@
       "mlp": 0.00591,
       "convgru": 0.006378,
       "gnn": 0.007654,
+      "transformer": 0.01044,
       "best_neural": "mlp",
       "verdict_vs_misspecified": "neural",
       "ratio_misspecified_over_neural": 1.1099830795262267,
@@ -160,6 +171,7 @@
       "mlp": 0.02006,
       "convgru": 0.020522,
       "gnn": 0.021386,
+      "transformer": 0.02555,
       "best_neural": "mlp",
       "verdict_vs_misspecified": "neural",
       "ratio_misspecified_over_neural": 1.9687936191425721,
@@ -177,6 +189,7 @@
       "mlp": 0.006458,
       "convgru": 0.006998,
       "gnn": 0.007782,
+      "transformer": 0.011526666666666666,
       "best_neural": "mlp",
       "verdict_vs_misspecified": "neural",
       "ratio_misspecified_over_neural": 1.0870238463920718,
@@ -194,6 +207,7 @@
       "mlp": 0.011954,
       "convgru": 0.012774,
       "gnn": 0.012948,
+      "transformer": 0.01827,
       "best_neural": "mlp",
       "verdict_vs_misspecified": "neural",
       "ratio_misspecified_over_neural": 1.6747532206792706,
@@ -211,6 +225,7 @@
       "mlp": 0.019996,
       "convgru": 0.017774,
       "gnn": 0.011112,
+      "transformer": 0.04353666666666667,
       "best_neural": "gnn",
       "verdict_vs_misspecified": "mwpm",
       "ratio_misspecified_over_neural": 0.3003959683225342,
@@ -228,6 +243,7 @@
       "mlp": 0.037846,
       "convgru": 0.036114,
       "gnn": 0.039408,
+      "transformer": 0.08692666666666667,
       "best_neural": "convgru",
       "verdict_vs_misspecified": "mwpm",
       "ratio_misspecified_over_neural": 0.607576009303871,
@@ -245,6 +261,7 @@
       "mlp": 0.017908,
       "convgru": 0.014108,
       "gnn": 0.010516,
+      "transformer": 0.027483333333333332,
       "best_neural": "gnn",
       "verdict_vs_misspecified": "mwpm",
       "ratio_misspecified_over_neural": 0.3187523773297832,
@@ -262,6 +279,7 @@
       "mlp": 0.041584,
       "convgru": 0.048738,
       "gnn": 0.063192,
+      "transformer": 0.11524333333333334,
       "best_neural": "mlp",
       "verdict_vs_misspecified": "mwpm",
       "ratio_misspecified_over_neural": 0.8598018468641785,
@@ -279,6 +297,7 @@
       "mlp": 0.018724,
       "convgru": 0.015072,
       "gnn": 0.01668,
+      "transformer": 0.031906666666666667,
       "best_neural": "convgru",
       "verdict_vs_misspecified": "mwpm",
       "ratio_misspecified_over_neural": 0.23633227176220806,
@@ -296,6 +315,7 @@
       "mlp": 0.030922,
       "convgru": 0.028544,
       "gnn": 0.032574,
+      "transformer": 0.06131,
       "best_neural": "convgru",
       "verdict_vs_misspecified": "mwpm",
       "ratio_misspecified_over_neural": 0.5039938340807175,
@@ -307,7 +327,7 @@
     {
       "d": 3,
       "rounds": 5,
-      "best_neural": "convgru",
+      "best_neural": "transformer",
       "mlp": 0.1828,
       "convgru": 0.1572,
       "gnn": 0.1593,
@@ -315,12 +335,13 @@
       "correlated_matching": 0.1376,
       "tensor_network": 0.1252,
       "trivial": 0.2934,
+      "transformer": 0.1409,
       "verdict_vs_pymatching": "indistinguishable"
     },
     {
       "d": 3,
       "rounds": 25,
-      "best_neural": "convgru",
+      "best_neural": "transformer",
       "mlp": 0.4908,
       "convgru": 0.4892,
       "gnn": 0.4898,
@@ -328,6 +349,7 @@
       "correlated_matching": 0.4241,
       "tensor_network": 0.4052,
       "trivial": 0.4901,
+      "transformer": 0.4864,
       "verdict_vs_pymatching": "mwpm"
     },
     {
@@ -341,13 +363,25 @@
       "correlated_matching": 0.1275,
       "tensor_network": 0.106,
       "trivial": 0.3869,
+      "transformer": 0.3892,
+      "verdict_vs_pymatching": "mwpm"
+    },
+    {
+      "d": 5,
+      "rounds": 25,
+      "best_neural": "transformer",
+      "transformer": 0.5052,
+      "pymatching": 0.4318,
+      "correlated_matching": 0.4065,
+      "tensor_network": 0.3804,
+      "trivial": 0.5052,
       "verdict_vs_pymatching": "mwpm"
     }
   ],
   "notes": [],
   "completeness": {
-    "regime_a": "24/24",
-    "regime_b": "72/72",
-    "device": "21/24"
+    "regime_a": "32/32",
+    "regime_b": "84/84",
+    "device": "29 recorded"
   }
 }
