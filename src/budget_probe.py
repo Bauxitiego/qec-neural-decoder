@@ -1,17 +1,13 @@
-"""How much of the gap to matching is architecture, and how much is training budget?
+"""Effect of the number of training shots on the ratio between the error of the networks and
+MWPM.
 
-The main sweep trains every configuration at 120,000 shots for 8 epochs. At distance 3 that
-is enough and the networks land within about 2x of matching. At distance 5 they are an order
-of magnitude behind, and the obvious question is whether that says something about the
-architectures or something about the budget.
+With 120,000 shots and 8 epochs, the networks are close to MWPM at distance 3, but their
+error rate is about ten times higher at distance 5. This script trains with more shots in
+order to study if the difference depends on the amount of training.
 
-It says something about the budget. This measures the curve so the claim is backed rather
-than asserted, and so the main results can be read with the right caveat attached.
-
-The GNN is excluded above the smallest budget. At distance 5 it costs roughly 110x the MLP
-per unit of training, which puts a single large-budget run in the multi-hour range on this
-hardware. That exclusion is a compute limit, stated rather than hidden, and it means the
-probe speaks for the MLP and ConvGRU only.
+The GNN is not included. At distance 5 its training takes about 110 times longer than the
+MLP, which was too long for the available hardware. The results are therefore only valid for
+the MLP and the ConvGRU.
 """
 
 from __future__ import annotations

@@ -1,12 +1,11 @@
-"""Surface code circuit generation and shot sampling.
+"""Surface code circuits and sampling of shots.
 
-Milestone 1. Everything downstream reads its circuits from here so that the neural decoder
-and the matching baseline are provably looking at the same physics.
+The networks and MWPM use the circuits of this module, so both have the same physical
+errors.
 
-Regime A only at this stage: uniform circuit-level depolarising noise, the same rate on
-every gate, reset and measurement. This is the control regime, and it is deliberately the
-one where MWPM is near-optimal. Regime B (per-qubit spread plus correlated errors) arrives
-at milestone 7, after the pipeline is proven.
+These circuits are the ones of regime A, with the same depolarising error rate for all the
+gates, resets and measurements. MWPM is close to optimal in this case, and it is used as the
+control. Regime B is in noise.py.
 """
 
 from __future__ import annotations
@@ -33,11 +32,10 @@ class Config:
 
 
 def build_circuit(cfg: Config) -> stim.Circuit:
-    """Rotated surface code memory experiment under uniform circuit-level noise.
+    """Memory experiment of the rotated surface code with uniform circuit-level noise.
 
-    All four noise channels get the same rate. Setting only `after_clifford_depolarization`
-    would leave measurement and reset noiseless, which quietly turns this into a much easier
-    problem than the one the field reports on.
+    The four noise channels have the same rate. With only `after_clifford_depolarization`,
+    the measurements and resets would not have errors and the problem would be easier.
     """
     return stim.Circuit.generated(
         CODE_TASK,
@@ -51,17 +49,17 @@ def build_circuit(cfg: Config) -> stim.Circuit:
 
 
 def standard_configs() -> list[Config]:
-    """Rounds = distance, the usual convention for memory experiments."""
+    """The number of rounds is equal to the distance, which is common in memory experiments."""
     return [Config(d, d, p) for d in DISTANCES for p in ERROR_RATES]
 
 
 def sample(cfg: Config, shots: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
     """Return (detection_events, observable_flips).
 
-    detection_events has shape [shots, num_detectors] as bools. Detectors are laid out
-    round by round, which `detector_layout` below turns into [rounds, per_round].
-    observable_flips has shape [shots, num_observables]; for a memory experiment that is
-    one column, and it is the supervised target.
+    detection_events is a boolean array of shape [shots, num_detectors]. The detectors are
+    ordered by round, and `to_time_series` separates the rounds. observable_flips has the
+    shape [shots, num_observables]. A memory experiment has one observable, which is the
+    label.
     """
     circuit = build_circuit(cfg)
     sampler = circuit.compile_detector_sampler(seed=seed)
@@ -70,16 +68,15 @@ def sample(cfg: Config, shots: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
 
 
 def detector_rounds(cfg: Config) -> list[list[int]]:
-    """Detector indices grouped by time step, read from stim's detector coordinates.
+    """Indices of the detectors in each round, from the coordinates of stim.
 
-    Do not assume a uniform reshape. The rounds are **ragged**: the first time step carries
-    only the Z stabilisers and the last comes from the data qubit measurements, so both are
-    half the width of the middle rounds. For d=3 the widths are 4, 8, 8, 4 and for d=5 they
-    are 12, 24, 24, 24, 24, 12.
+    The rounds do not have the same size. The first one only has the Z stabilisers and the
+    last one comes from the measurement of the data qubits, so both have half the detectors
+    of the other rounds. The sizes are 4, 8, 8, 4 for d=3 and 12, 24, 24, 24, 24, 12 for
+    d=5.
 
-    Both of those totals happen to divide evenly by the number of time steps, so an
-    even-division reshape passes a shape check and still scrambles the time axis. The only
-    safe source of truth is the coordinates themselves.
+    In both cases the total number of detectors can be divided by the number of rounds. A
+    direct reshape would therefore not give an error, but the rounds would be mixed.
     """
     circuit = build_circuit(cfg)
     coords = circuit.get_detector_coordinates()
@@ -103,21 +100,18 @@ def detector_rounds(cfg: Config) -> list[list[int]]:
 def detector_coordinate_index(
     cfg: Config, circuit: stim.Circuit | None = None
 ) -> tuple[list[tuple[float, float]], list[np.ndarray]]:
-    """Physical (x, y) identity for every detector slot, and each round's mapping onto it.
+    """Position (x, y) of each detector, and the relation of the detectors of each round to
+    these positions.
 
-    Padded array position does not mean the same physical stabiliser across rounds: the
-    first and last rounds carry fewer detectors than the middle ones (Z-stabilisers only,
-    then data-qubit measurements), so local index 0 in round 0 and local index 0 in round 1
-    can land on, and do land on, different physical locations. Anything that carries
-    recurrent state across rounds by array index rather than by (x, y) would silently merge
-    two unrelated stabilisers' histories right at that boundary. Checked directly against
-    stim's own detector coordinates before relying on this, not assumed.
+    The first and last rounds have fewer detectors, so the same index can correspond to a
+    different stabiliser in two rounds. A recurrent model that keeps its state by index
+    would mix them.
 
     Returns:
-        canonical: sorted list of every distinct (x, y) that appears in any round.
-        slot_to_canonical: one array per round; slot_to_canonical[t][j] is the index into
-            `canonical` for the j-th (sorted) detector in round t, matching the same
-            per-round ordering `detector_rounds` and `to_time_series` use.
+        canonical: sorted list of all the positions (x, y).
+        slot_to_canonical: one array per round. slot_to_canonical[t][j] is the index in
+            `canonical` of detector j of round t, with the order of `detector_rounds` and
+            `to_time_series`.
     """
     circuit = circuit if circuit is not None else build_circuit(cfg)
     coords = circuit.get_detector_coordinates()
@@ -134,18 +128,13 @@ def detector_coordinate_index(
 
 
 def padded_coordinate_slots(cfg: Config, circuit: stim.Circuit | None = None) -> tuple[np.ndarray, int]:
-    """`detector_coordinate_index`, reshaped to the same [time, width] padding convention
-    `to_time_series` uses, so a model can index it with the tensors it already receives.
+    """`detector_coordinate_index` with the shape [time, width] of `to_time_series`.
 
-    Padded slots get canonical index 0 - never trusted on its own, only ever read where the
-    existing `mask` says the slot is real, same as every other padded-but-present value in
-    this pipeline.
+    The padded slots have the index 0. They should only be used together with the mask.
 
     Returns:
-        slots: int64 [time, width], slots[t, j] is the canonical physical-location index for
-            padded position (t, j).
-        n_canonical: number of distinct physical locations, i.e. the recurrent state width a
-            model indexed by this should allocate.
+        slots: int64 [time, width], index of the position of each slot.
+        n_canonical: number of different positions, which is the size of the recurrent state.
     """
     canonical, slot_to_canonical = detector_coordinate_index(cfg, circuit)
     groups = detector_rounds(cfg)
@@ -157,11 +146,10 @@ def padded_coordinate_slots(cfg: Config, circuit: stim.Circuit | None = None) ->
 
 
 def to_time_series(dets: np.ndarray, cfg: Config) -> tuple[np.ndarray, np.ndarray]:
-    """Reshape flat detection events into [shots, time, width], zero-padded, plus a mask.
+    """Reshape the detection events into [shots, time, width] and return a mask.
 
-    Ragged rounds are right-padded to the widest round. The mask is [time, width] and marks
-    which slots are real detectors, so the model can tell a padded zero from an observed
-    no-detection. Without it, padding is indistinguishable from a quiet detector.
+    The shorter rounds are padded with zeros. The mask has the shape [time, width] and
+    distinguishes a padded slot from a detector without an event.
     """
     groups = detector_rounds(cfg)
     steps = len(groups)
@@ -192,7 +180,7 @@ if __name__ == "__main__":
 
         assert dets.shape == (20_000, circuit.num_detectors)
         assert series.shape == (20_000, len(groups), max(len(g) for g in groups))
-        # Padding must never carry signal, and the mask must account for every detector.
+        # The padded slots should be zero, and the mask should include all the detectors.
         assert series[:, mask == 0].sum() == 0, "padded slots contain data"
         assert mask.sum() == circuit.num_detectors, "mask does not cover all detectors"
         assert series.sum() == dets.sum(), "reshape lost or duplicated detection events"

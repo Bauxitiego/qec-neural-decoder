@@ -109,7 +109,7 @@ differences between devices.
 | Path | Content |
 |---|---|
 | `src/circuits.py`, `src/dataset.py` | Circuits, sampling and training data |
-| `src/baseline.py`, `src/gate2.py` | Checks of MWPM and of the labels |
+| `src/baseline.py`, `src/label_check.py` | Checks of MWPM and of the labels |
 | `src/models.py`, `src/train.py` | Networks and training |
 | `src/noise.py`, `src/regime_b.py` | Noise with different structure and constant total |
 | `src/google_data.py`, `src/google_eval.py` | Evaluation with the Sycamore data |

@@ -1,9 +1,10 @@
-"""Assemble and push the trained decoders to the Hugging Face Hub.
+"""Upload the trained decoders to the Hugging Face Hub.
 
-Run after the sweeps finish. It builds a model repo from the checkpoints, writes a model card
-whose tables are generated from `runs/RESULTS.json` rather than typed by hand, and pushes.
+The script copies the checkpoints, writes the model card with the tables generated from
+`runs/RESULTS.json`, and uploads the folder. The values in the text of the card are not
+generated, so they have to be revised if the results change.
 
-You must be logged in already (`hf auth login`). This script never handles a token.
+It needs an active login (`hf auth login`).
 
 Usage:
     python scripts/publish_models.py --dry-run      # build locally, do not push
@@ -39,53 +40,43 @@ def table(header: list[str], rows: list[list[str]]) -> str:
     return "\n".join(out)
 
 
+NAMES = {"mlp": "MLP", "convgru": "ConvGRU", "gnn": "GNN", "transformer": "transformer"}
+NOISE = {
+    "s0_x0": "uniform",
+    "s0_x0.0005": "crosstalk",
+    "s1.75_x0": "different rates, 1.75",
+    "s1.75_x0.0015": "both, strongest",
+    "s1_x0": "different rates, 1.0",
+    "s1_x0.0005": "different rates and crosstalk",
+}
+WINNER = {"indistinguishable": "no clear difference", "mwpm": "MWPM", "neural": "network"}
+LOWER = {"indistinguishable": "no clear difference", "mwpm": "no, higher", "neural": "yes"}
+
+
 def card(res: dict, username: str) -> str:
     a_rows = [
-        [str(r["d"]), f"{r['p']:g}", f"{r.get('trivial', float('nan')):.5f}",
-         f"{r['mwpm']:.5f}", f"{r[r['best_neural']]:.5f}", r["best_neural"], r["verdict"]]
+        [str(r["d"]), f"{r['p']:g}", f"{r['trivial']:.5f}", f"{r['mwpm']:.5f}",
+         f"{r[r['best_neural']]:.5f}", NAMES[r["best_neural"]], WINNER[r["verdict"]]]
         for r in res["regime_a"]
     ]
     b_rows = [
-        [str(r["d"]), f"`{r['noise']}`",
-         f"{r['mwpm_true']:.5f}" if r.get("mwpm_true") is not None else "n/a",
-         f"{r['mwpm_misspecified']:.5f}",
-         f"{r['mismatch_penalty']:.2f}x" if r.get("mismatch_penalty") else "n/a",
-         f"{r[r['best_neural']]:.5f}", r["verdict_vs_misspecified"]]
+        [str(r["d"]), NOISE[r["noise"]], f"`{r['noise']}`", f"{r['mwpm_true']:.5f}",
+         f"{r['mwpm_misspecified']:.5f}", f"{r['mismatch_penalty']:.2f}x",
+         f"{r[r['best_neural']]:.5f}", LOWER[r["verdict_vs_misspecified"]]]
         for r in res["regime_b"]
     ]
     d_rows = [
-        [str(r["d"]), str(r["rounds"]), f"{r.get('trivial', float('nan')):.5f}",
-         f"{r.get('pymatching', float('nan')):.5f}",
-         f"{r.get('correlated_matching', float('nan')):.5f}",
-         f"{r[r['best_neural']]:.5f}", r.get("verdict_vs_pymatching", "n/a")]
+        [str(r["d"]), str(r["rounds"]), f"{r['trivial']:.5f}", f"{r['pymatching']:.5f}",
+         f"{r['correlated_matching']:.5f}",
+         f"{r[r['best_neural']]:.5f} ({NAMES[r['best_neural']]})"]
         for r in res["device"]
     ]
-
-    budget = ""
-    probe = RUNS / "budget_probe.json"
-    if probe.exists():
-        rows = json.loads(probe.read_text())
-        d5 = [r for r in rows if r["d"] == 5 and r["arch"] == "mlp"]
-        if d5:
-            budget = table(
-                ["training shots", "epochs", "logical error rate", "vs MWPM"],
-                [[f"{r['n_train']:,}", str(r["epochs"]), f"{r['logical_error_rate']:.5f}",
-                  f"{r['ratio_to_mwpm']:.1f}x"] for r in d5],
-            ) + (
-                "\n\nThe sweep above ran at 400,000 shots and 12 epochs, between the first "
-                "two rows. At distance 3 the networks saturate by the second row and settle "
-                "slightly under matching. At distance 5 they are still improving at the "
-                "largest budget tested, going 12.1x to 5.4x to 3.3x without flattening.\n\n"
-                "So the distance-5 numbers are a statement about how long I trained. "
-                "Read them as an architecture result and you will draw the wrong "
-                "conclusion, which is the whole reason this section is here."
-            )
-
-    d3_gap = ""
-    b_rows_d3 = [r for r in res["regime_b"] if r["d"] == 3 and r.get("mismatch_penalty")]
-    if b_rows_d3:
-        worst = max(b_rows_d3, key=lambda r: r["mismatch_penalty"])
-        d3_gap = f"{worst['mismatch_penalty']:.2f}x"
+    probe = json.loads((RUNS / "budget_probe.json").read_text())
+    budget_rows = [
+        [f"{r['n_train']:,}", str(r["epochs"]), f"{r['logical_error_rate']:.5f}",
+         f"{r['ratio_to_mwpm']:.1f}x"]
+        for r in probe if r["d"] == 5 and r["arch"] == "mlp"
+    ]
 
     return f"""---
 license: mit
@@ -102,21 +93,19 @@ datasets:
 
 # Neural decoders for the surface code
 
-Weights from a study of when learned decoders beat minimum-weight perfect matching, and why.
-Anyone can train a network to decode a surface code; that has been done since 2017. The
-question here is narrower. Matching is near-optimal when its noise model is right, so the
-only place a learned decoder can win is where that model is wrong. This measures how much it
-wins by, and at what point it stops.
+This repository contains the weights of four neural networks that decode the surface code. They were trained in
+order to compare them with minimum-weight perfect matching (MWPM), the standard decoder, when the noise model given
+to MWPM is incorrect. The code and the design of the experiments are on
+[GitHub](https://github.com/{username}/qec-neural-decoder).
 
-Three architectures, all within 1.2x of each other on parameter count and given identical
-optimiser, schedule and step budget. Comparing a big model to a small one, or one tuned
-harder than another, measures capacity or patience rather than architecture.
+The networks are an MLP, a ConvGRU, a graph neural network (GNN) and a recurrent transformer. The largest one has
+1.17 times the parameters of the smallest one, and all of them use the same optimiser and number of training steps.
+The transformer is based on the idea of AlphaQubit (Bausch et al., Nature, 2024): attention between the detectors
+of a round, and a recurrent state for each stabiliser between rounds. It is much smaller than the original.
 
-## Using a checkpoint
+## Usage
 
-Weights, the decision threshold picked on validation, and the padding mask all travel in the
-same file. A checkpoint that makes you reconstruct the threshold by hand is not really
-reusable.
+Each file contains the weights, the decision threshold selected with the validation data and the padding mask:
 
 ```python
 import torch
@@ -124,73 +113,66 @@ ckpt = torch.load("mlp_A_d3_r3_p0.003.pt", weights_only=False)
 print(ckpt["architecture"], ckpt["distance"], ckpt["p"], ckpt["logical_error_rate"])
 ```
 
-Model definitions live in [github.com/{username}/qec-neural-decoder](https://github.com/{username}/qec-neural-decoder).
-Filenames encode architecture, regime, distance, rounds and physical error rate.
+With `weights_only=False`, the file can execute code when it is loaded. For this reason, it should only be opened
+if the source is trusted. The models are defined in the GitHub repository. The name of each file gives the
+architecture, the type of noise, the distance, the number of rounds and the physical error rate.
 
-## The result
+## Results with different types of noise
 
-Regime B holds total noise constant and varies only its structure: the base error rate is
-scaled down by bisection until detection-event density matches the uniform control, so a
-"correlated noise" arm cannot secretly be a "more noise" arm. Matching is run twice, once
-with the true noise model and once with the uniform one it would actually have on hardware.
+In these experiments the total amount of noise is constant and only its structure changes. After adding different
+error rates or crosstalk, the base error rate was reduced until the number of detection events was similar to the
+uniform circuit. MWPM was evaluated twice, with the correct noise model and with a uniform one. Two decoders are
+considered different only when their 95% confidence intervals do not overlap.
 
-{table(["d", "noise", "MWPM true", "MWPM mis-spec", "penalty", "best neural", "vs mis-spec"], b_rows) if b_rows else "_pending_"}
+{table(["Distance", "Noise", "Name in the files", "MWPM, correct model", "MWPM, uniform model", "Ratio", "Best network", "Lower error than uniform MWPM"], b_rows)}
 
-At distance 3 the networks track true-model matching and beat the mis-specified version by up
-to {d3_gap}. Two rows are worth reading closely. Per-qubit rate spread on its own barely
-costs matching anything, around 1.01x, because a mis-weighted graph is still roughly the
-right graph. Crosstalk costs it 1.85x, because correlated errors have no edge to live on.
-Rate variation is survivable; correlation is not.
+The ratio is the error rate of MWPM with the uniform model divided by the one with the correct model. At distance 3,
+the error rate of the networks is similar to MWPM with the correct model. Different error rates between qubits have
+a small effect on MWPM, while crosstalk increases its error rate by up to a factor of 2.0. At distance 5, MWPM has a
+lower error rate than the networks in all the cases.
 
-At distance 5 matching wins every row. The next section is why.
+## Effect of the training data
 
-## Why distance 5 loses
+The next table shows the MLP at distance 5 with different numbers of training shots.
 
-{budget or "_probe pending_"}
+{table(["Training shots", "Epochs", "Logical error rate", "Ratio to MWPM"], budget_rows)}
 
-## Regime A: uniform noise
+The ratio is still decreasing with 800,000 shots. The networks of the previous section were trained with 400,000
+shots and 12 epochs. The results at distance 5 therefore depend on the amount of training data, and they should not
+be used to compare the architectures with MWPM in general.
 
-The control. Matching's model is exactly right here, so it should win, and mostly it does.
+## Results with uniform noise
 
-{table(["d", "p", "trivial", "MWPM", "best neural", "arch", "winner"], a_rows) if a_rows else "_pending_"}
+In this case the noise model of MWPM is correct.
 
-One row is not a tie: at distance 3 and p=0.01 the MLP beats matching outright with
-non-overlapping intervals. That was not the expected outcome in the regime designed to
-favour matching.
+{table(["Distance", "p", "No correction", "MWPM", "Best network", "Architecture", "Lower error"], a_rows)}
 
-The architecture ordering also flips with distance. The plain MLP is best at distance 3, the
-graph network at distance 5. The graph prior costs more than it returns until the code is
-large enough for the structure to carry information.
+At distance 3 the best network is the MLP, and its error rate is lower than MWPM only at p = 0.01. At distance 5 the
+best network is the GNN, and MWPM is better at all the error rates.
 
-## Real device: Google Sycamore
+## Results with data from Google Sycamore
 
-Syndromes from Google's 2023 experiment, with their own published decoder predictions as
-baselines, scored on identical held-out shots. No reimplementation sits between these models
-and the comparison.
+The networks were also trained with the measurements published by Google in 2023. The reference decoders are the
+predictions published with the data, for the same test shots.
 
-{table(["d", "rounds", "trivial", "pymatching", "correlated", "best neural", "vs pymatching"], d_rows) if d_rows else "_pending_"}
+{table(["Distance", "Rounds", "No correction", "MWPM", "Correlated matching", "Best network"], d_rows)}
 
-These lose, and the 25-round row loses badly enough to be worth stating plainly: 0.489
-against a trivial floor of 0.490 means the model learned essentially nothing. Each experiment
-has 50,000 shots, so 35,000 to train on, against a 200-detector input with a base flip rate
-near 50 percent. That is not enough supervision, and no amount of architecture fixes it.
+At distance 3 with 5 rounds, the difference between the transformer and MWPM is inside the confidence intervals, and
+correlated matching has the lowest value. In the other three experiments the networks are worse than MWPM. With 25
+rounds, their result is close to not applying any correction. Each experiment has 35,000 shots for training, which
+is a possible cause of these results.
 
-It is also the most practically useful thing in this repo. Simulated syndromes are free.
-Hardware shots are not, and the shot budget is what actually limits learned decoders on real
-machines.
+## Limitations
 
-## Scope
-
-Distance 3 and 5, one code, one crosstalk model. The architectures are standard; the
-measurement is the part that is mine. State of the art is AlphaQubit from Google DeepMind,
-which used far more compute and real device data, and nothing here competes with it.
-Regimes A and B are simulated, so leakage and calibration drift are absent. The distance-5
-models remain budget-limited.
+Only distances 3 and 5 were studied, with one code and one model of crosstalk. The simulations do not include leakage
+or changes of the device with time. The networks at distance 5 were trained with a limited number of shots.
+AlphaQubit was trained with much more data, and the results are not comparable.
 
 ## License
 
-MIT for code and weights. The device evaluation uses data released by Google Quantum AI under
-CC-BY-4.0; attribution is on the dataset card.
+The code and the weights are under the MIT license. The Sycamore data was published by Google Quantum AI under
+CC BY 4.0. Its attribution is in the
+[dataset](https://huggingface.co/datasets/{username}/surface-code-syndromes).
 """
 
 

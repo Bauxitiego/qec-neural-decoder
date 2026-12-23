@@ -1,25 +1,20 @@
-"""Real device data from Google Quantum AI's 2023 surface code experiment.
+"""Data of the surface code experiment published by Google Quantum AI in 2023.
 
-Everything else in this project is simulated. This module is the reality check: the same
-architectures, evaluated on syndromes measured on the Sycamore processor, where the noise is
-whatever the hardware actually does rather than whatever the noise model says it does.
+The rest of the project uses simulations. This module loads the syndromes measured on the
+Sycamore processor, in order to train and evaluate the same architectures.
 
-Source: https://zenodo.org/records/6804040, CC-BY-4.0, released alongside "Suppressing
-quantum errors by scaling a surface code logical qubit", Nature 614, 676-681 (2023).
+Source: https://zenodo.org/records/6804040, CC-BY-4.0, published with "Suppressing quantum
+errors by scaling a surface code logical qubit", Nature 614, 676-681 (2023).
+`scripts/get_google_data.sh` downloads and extracts it (301MB).
 
-Download and extract with `scripts/get_google_data.sh`. The archive is 301MB.
+Each experiment has its detection events, labels, noisy circuit and the predictions of the
+decoders used by Google. These predictions are the baselines, so the decoders do not have to
+be implemented again.
 
-The release does most of the work already. Each experiment directory ships pre-computed
-detection events, ground-truth observable flips, the noisy circuit, and predictions from
-Google's own decoders. That means the baseline is theirs, not a reimplementation of theirs,
-which removes the most likely way a comparison like this goes wrong.
+There are two differences with the simulations:
 
-Two things differ from the simulated setup and both matter:
-
-- **25 rounds, not 3 or 5.** Real memory experiments run many rounds to expose the error
-  rate per round. Detector counts are correspondingly larger.
-- **One fixed noise realisation.** There is no `p` to sweep. The device has the error rates
-  it has, so this is a single point, not a curve.
+- The experiments have up to 25 rounds, so there are more detectors.
+- The error rates are the ones of the device, so there is only one value of the noise.
 """
 
 from __future__ import annotations
@@ -57,12 +52,11 @@ def _properties(directory: Path) -> dict[str, str]:
 
 
 def available(basis: str = "Z") -> list[Experiment]:
-    """Surface code memory experiments in the requested basis, sorted by distance then rounds.
+    """Experiments in one basis, sorted by distance and number of rounds.
 
-    Basis Z corresponds to the `rotated_memory_z` circuits used throughout this project, so
-    it is the like-for-like comparison. The d=3 experiments were run at four different
-    positions on the chip; all are kept, since spread across them is itself informative
-    about how device-specific a learned decoder becomes.
+    The basis Z corresponds to the `rotated_memory_z` circuits of the simulations. The
+    experiments with d=3 were run at four positions of the chip, and all of them are
+    included.
     """
     experiments = []
     for directory in sorted(DATA.glob(f"surface_code_b{basis}_d*_r*_center_*")):
@@ -106,16 +100,12 @@ def load(exp: Experiment) -> tuple[np.ndarray, np.ndarray]:
 def reference_decoders(
     exp: Experiment, truth: np.ndarray, indices: np.ndarray | None = None
 ) -> dict[str, tuple[int, int]]:
-    """(errors, shots) for the decoders Google shipped predictions for.
+    """(errors, shots) of the decoders published by Google.
 
-    These are the published baselines computed from the published predictions, so no
-    reimplementation sits between this project and the number it is compared against.
-
-    `indices` restricts scoring to a subset of shots and **should always be the neural
-    decoder's test split**. Google's predictions cover all 50,000 shots, including the ones
-    a network trains on, so scoring the baselines over everything while scoring the network
-    on a holdout compares two different shot sets. Counts are returned rather than rates so
-    the caller can compute a confidence interval from the real denominator.
+    `indices` selects the shots that are evaluated and should be the test split of the
+    networks. The predictions include the 50,000 shots, and without this parameter the
+    decoders would be compared on different shots. The function returns counts, so the
+    confidence interval can be calculated.
     """
     out: dict[str, tuple[int, int]] = {}
     for name, filename in (
@@ -138,16 +128,12 @@ def reference_decoders(
 
 
 def detector_rounds(exp: Experiment) -> list[list[int]]:
-    """Detector indices grouped by time step, read from Google's own circuit file.
+    """Indices of the detectors in each round, from the circuit published by Google.
 
-    Their rounds are ragged in the same way the simulated ones are: the first time step
-    carries only the stabilisers of the memory basis and the last comes from the data qubit
-    measurements, so both are half the width of the middle rounds. A distance-3, 5-round
-    experiment has widths 4, 8, 8, 8, 8, 4 for 40 detectors total.
-
-    An even-division reshape is therefore wrong, and worse, it is wrong *quietly* for the
-    subset of round counts where the total happens to divide. The coordinates are the only
-    safe source of truth.
+    The first and last rounds have half the detectors of the others, as in the simulations.
+    An experiment with distance 3 and 5 rounds has the sizes 4, 8, 8, 8, 8, 4, with 40
+    detectors in total. For this reason, the rounds are obtained from the coordinates and
+    not with a direct reshape.
     """
     circuit = stim.Circuit.from_file(exp.directory / "circuit_noisy.stim")
     coords = circuit.get_detector_coordinates()
@@ -165,12 +151,10 @@ def detector_rounds(exp: Experiment) -> list[list[int]]:
 
 
 def padded_coordinate_slots(exp: Experiment) -> tuple[np.ndarray, int]:
-    """Same purpose as circuits.padded_coordinate_slots, for real device data: a [time,
-    width] array of canonical physical-location indices per padded slot, plus the count of
-    distinct physical locations. Real Sycamore experiments run 25 rounds, so the width
-    change between the short first/last rounds and the many repeated middle rounds is the
-    same hazard the simulated pipeline has, just spread over more rounds - the fix is
-    identical, index recurrent state by (x, y), not by array position."""
+    """Equivalent to circuits.padded_coordinate_slots for the data of the device. Returns an
+    array [time, width] with the index of the position of each slot, and the number of
+    positions.
+    """
     circuit = stim.Circuit.from_file(exp.directory / "circuit_noisy.stim")
     coords = circuit.get_detector_coordinates()
     groups = detector_rounds(exp)
@@ -187,8 +171,9 @@ def padded_coordinate_slots(exp: Experiment) -> tuple[np.ndarray, int]:
 
 
 def to_time_series(dets: np.ndarray, exp: Experiment) -> tuple[np.ndarray, np.ndarray]:
-    """Reshape into [shots, time, width], zero-padded, plus a mask. Same contract as the
-    simulated pipeline, so the identical model code runs on both."""
+    """Reshape into [shots, time, width] with padding, and return a mask. The format is the
+    same as in the simulations.
+    """
     groups = detector_rounds(exp)
     steps = len(groups)
     width = max(len(g) for g in groups)
@@ -220,8 +205,8 @@ if __name__ == "__main__":
             continue
         dets, obs = load(exp)
         series, _ = to_time_series(dets, exp)
-        # reference_decoders returns (errors, shots) so callers can build a confidence
-        # interval from the real denominator. Rates are derived here for display only.
+        # reference_decoders returns (errors, shots), and the rate is calculated here to
+        # print it.
         refs = {k: err / n for k, (err, n) in reference_decoders(exp, obs).items()}
 
         def rate(name: str) -> str:

@@ -1,17 +1,15 @@
 #!/bin/bash
-# Re-run regime A so every configuration has saved weights.
+# Run regime A again in order to save the weights of every configuration.
 #
-# The first 21 runs completed before checkpointing existed, so their numbers are recorded but
-# the models are gone. Everything is seeded (data splits, model init, shuffling), so a re-run
-# should reproduce the same logical error rates. The script keeps the original results and
-# diffs against them, because a re-run that silently disagrees would mean the pipeline is not
-# actually deterministic and every reported number would be in question.
+# The first 21 runs were done before the checkpoints were added, so only their results were
+# recorded. The seeds are fixed, and the new error rates should be equal to the first ones.
+# The script keeps the original results and compares both.
 set -e
 cd "$(dirname "$0")/.."
 PY=.venv/bin/python
 
 if [ ! -f runs/neural_regimeA.json ]; then
-  echo "no regime A results to compare against; just run src/train.py"; exit 1
+  echo "there are no regime A results to compare. Run src/train.py"; exit 1
 fi
 
 cp runs/neural_regimeA.json runs/neural_regimeA_before_backfill.json
@@ -41,11 +39,11 @@ for key in shared:
     print(f"{key[0]:<9}{key[1]:>2}{key[2]:>8.4f}{b:>10.5f}{a:>10.5f}{a - b:>10.5f}{flag}")
 
 if drift:
-    print(f"\n{len(drift)} configurations changed. The pipeline is not bit-reproducible.")
-    print("Most likely cause is non-deterministic reduction order on the accelerator.")
-    print("The re-run values are the ones now backed by saved weights, so report those.")
+    print(f"\n{len(drift)} configurations changed. The results are not identical.")
+    print("A possible cause is the order of the operations on the accelerator.")
+    print("The new values correspond to the saved weights and should be reported.")
 else:
-    print("\nall configurations reproduced exactly. Reported numbers are unchanged.")
+    print("\nall the configurations gave the same results.")
 PY
 
 echo

@@ -1,12 +1,7 @@
-"""Freeze every result into one file the blog post and model card both read from.
+"""Collect all the results in `runs/RESULTS.json` and in a markdown table.
 
-Numbers in a blog post that were typed by hand drift from the numbers in the repo. This
-writes a single `runs/RESULTS.json` plus a markdown summary generated from the actual run
-files, so the post and the model card quote a generated artifact rather than someone's
-memory of what the sweep said.
-
-Every comparison here reports whether the Wilson intervals overlap. Two decoders whose
-intervals overlap are reported as indistinguishable, never ranked.
+The blog posts and the model card use these files. Two decoders are considered different
+only when their Wilson intervals do not overlap.
 """
 
 from __future__ import annotations
@@ -45,7 +40,7 @@ def build() -> dict:
     out: dict = {"regime_a": [], "regime_b": [], "device": [], "notes": []}
 
     mwpm = {(r["d"], r["p"]): r for r in (load("mwpm_baseline.json") or [])}
-    trivial = {(r["d"], r["p"]): r for r in (load("gate2_trivial.json") or [])}
+    trivial = {(r["d"], r["p"]): r for r in (load("trivial_decoder.json") or [])}
 
     by_cfg: dict[tuple, dict] = {}
     for r in load("neural_regimeA.json") or []:
@@ -114,9 +109,8 @@ def build() -> dict:
                 else "neural" if best["logical_error_rate"] < pm["logical_error_rate"] else "mwpm")
         out["device"].append(entry)
 
-    # Expected totals derived from the same constants the sweeps iterate over, not hardcoded
-    # numbers - a hardcoded "/24" silently goes stale the moment a fourth architecture joins
-    # the comparison, which is exactly what happened here.
+    # The expected number of rows is calculated from the constants of the experiments, so it
+    # is updated when an architecture is added.
     a_done = len(load("neural_regimeA.json") or [])
     a_expected = len(DISTANCES) * len(ERROR_RATES) * len(ARCHITECTURES)
     b_done = len(load("regime_b.json") or [])
@@ -140,7 +134,7 @@ def to_markdown(res: dict) -> str:
     arch_cols = " | ".join("---" for _ in ARCHITECTURES)
 
     if res["regime_a"]:
-        lines += ["## Regime A, uniform noise (the control)", "",
+        lines += ["## Regime A, uniform noise", "",
                   f"| d | p | trivial | MWPM | {arch_header} | winner |",
                   f"|---|---|---|---|{arch_cols}|---|"]
         for r in res["regime_a"]:
@@ -168,7 +162,7 @@ def to_markdown(res: dict) -> str:
         lines.append("")
 
     if res["device"]:
-        lines += ["## Real device, Google Sycamore", "",
+        lines += ["## Google Sycamore data", "",
                   "| d | rounds | trivial | pymatching | correlated | best neural | vs pymatching |",
                   "|---|---|---|---|---|---|---|"]
         for r in res["device"]:

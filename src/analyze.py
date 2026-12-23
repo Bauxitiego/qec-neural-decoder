@@ -1,8 +1,8 @@
-"""Comparison tables, error suppression, and the headline figure.
+"""Tables, error suppression and the main figure.
 
-Reads whatever result files exist and reports on those, so it can be run mid-sweep. Any
-decoder comparison is only called when the Wilson intervals do not overlap; overlapping
-intervals are reported as indistinguishable rather than silently ranked.
+The script uses the result files that exist, so it can be run before all the experiments are
+finished. Two decoders are considered different only when their Wilson intervals do not
+overlap.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ def separated(a: dict, b: dict) -> bool:
 
 def regime_a_table() -> None:
     mwpm = load("mwpm_baseline.json")
-    trivial = load("gate2_trivial.json")
+    trivial = load("trivial_decoder.json")
     neural = load("neural_regimeA.json")
     if not (mwpm and neural):
         print("regime A: results incomplete, skipping\n")
@@ -82,7 +82,9 @@ def regime_a_table() -> None:
 
 
 def suppression() -> None:
-    """Error suppression factor going from d=3 to d=5. Above 1 means the code is working."""
+    """Error rate at d=3 divided by the error rate at d=5. A value above 1 means that a
+    larger distance reduces the error.
+    """
     mwpm = load("mwpm_baseline.json")
     neural = load("neural_regimeA.json")
     if not (mwpm and neural):

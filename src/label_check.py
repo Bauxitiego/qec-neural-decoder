@@ -1,17 +1,12 @@
-"""Gate 2: trivial decoder and label sanity.
+"""Verification of the labels and of the trivial decoder.
 
-Blocking, and it runs before any model is written. Three ways this setup fails silently:
+It is run before training the networks, in order to detect three possible errors:
 
-1. Label orientation. If the observable column were inverted, a network would learn the
-   inverse task and still show a falling loss curve.
-2. Shape. If detection events and observables were misaligned across shots, the model would
-   train on mismatched pairs and simply plateau at chance.
-3. A decoder that looks good but is not. A trivial always-predict-no-flip decoder achieves
-   exactly the raw observable flip rate, so any real decoder must beat that number. It is
-   the floor, and it is not zero.
-
-The trivial decoder's error rate is also the honest yardstick for the neural model. Beating
-chance is meaningless; beating this is the minimum bar, and beating MWPM is the actual goal.
+1. Inverted labels. The network would learn the opposite task, and the loss would still
+   decrease.
+2. Detection events and labels in a different order. The network would not learn.
+3. A decoder that seems good but is not. Always predicting no flip has an error rate equal
+   to the proportion of flips, so the other decoders should have a lower one.
 """
 
 from __future__ import annotations
@@ -26,8 +21,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from circuits import DISTANCES, ERROR_RATES, Config, sample, to_time_series  # noqa: E402
 
-# QEC_RUNS_DIR lets CI and smoke runs write elsewhere. Reduced-shot runs writing to
-# the real runs/ directory would silently overwrite reported results with weaker ones.
+# QEC_RUNS_DIR changes the output folder. CI uses it, so its runs with fewer shots do not
+# replace the reported results.
 RUNS = Path(os.environ.get("QEC_RUNS_DIR",
                            Path(__file__).resolve().parent.parent / "runs"))
 SHOTS = int(os.environ.get("QEC_MAX_SHOTS", 200_000))
@@ -56,20 +51,20 @@ def main() -> int:
             flips = obs[:, 0].astype(np.uint8)
             trivial_err = float(flips.mean())
 
-            # 1. Labels must be genuinely binary and non-degenerate. An all-zero or all-one
-            #    observable column would make the task vacuous and is worth failing loudly.
+            # 1. The labels should be binary, with both values present.
             if set(np.unique(flips).tolist()) - {0, 1}:
                 failures.append(f"{cfg.label}: observable is not binary")
             if trivial_err <= 0.0 or trivial_err >= 0.5:
                 failures.append(f"{cfg.label}: degenerate flip rate {trivial_err:.4f}")
 
-            # 2. Shots must stay aligned between detection events and observables.
+            # 2. The number of shots should be the same in the detection events and the
+            #    labels.
             if series.shape[0] != flips.shape[0]:
                 failures.append(f"{cfg.label}: shot count mismatch")
 
-            # 3. Detection events must carry information about the label. If shots were
-            #    shuffled relative to labels, syndrome weight would be independent of the
-            #    outcome. Higher-weight syndromes should accompany more logical flips.
+            # 3. The detection events should have information about the label. The shots
+            #    with a logical flip should have more events on average. With the
+            # labels in a different order, both averages would be similar.
             weight = series.reshape(series.shape[0], -1).sum(axis=1)
             w_flip = weight[flips == 1].mean() if flips.any() else float("nan")
             w_clean = weight[flips == 0].mean()
@@ -79,7 +74,7 @@ def main() -> int:
                     f"({w_flip:.2f} vs {w_clean:.2f}), labels may be shuffled"
                 )
 
-            # 4. Padding must remain empty after sampling, not just in the unit check.
+            # 4. The padded slots should be empty.
             if series[:, mask == 0].sum() != 0:
                 failures.append(f"{cfg.label}: padded slots contain data")
 
@@ -100,20 +95,20 @@ def main() -> int:
             )
 
     RUNS.mkdir(exist_ok=True)
-    (RUNS / "gate2_trivial.json").write_text(json.dumps(rows, indent=2))
+    (RUNS / "trivial_decoder.json").write_text(json.dumps(rows, indent=2))
 
     print()
     if failures:
         for f in failures:
             print(f"FAIL  {f}")
-        print(f"\nGATE 2: FAIL ({len(failures)} problems)")
+        print(f"\nlabel check: failed ({len(failures)} problems)")
         return 1
 
     print("pass  observables are binary and non-degenerate everywhere")
     print("pass  detection events and observables stay aligned across shots")
     print("pass  syndrome weight separates flipped from clean shots in every config")
     print("pass  padded slots remain empty after sampling")
-    print("\nGATE 2: PASS")
+    print("\nlabel check: passed")
     return 0
 
 

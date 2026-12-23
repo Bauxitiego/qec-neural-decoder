@@ -1,20 +1,15 @@
-"""Regime B: the actual experiment.
+"""Regime B: comparison of the decoders with noise that is different from the model of MWPM.
 
-Three decoders on identical shots from a noise model that departs from what matching
-assumes:
+Three decoders are evaluated on the same shots:
 
-1. **MWPM, true model.** Given the detector error model of the circuit that actually
-   generated the data. This is the generous baseline and the honest upper bound on
-   matching. On real hardware you never have this, because it presumes perfect noise
-   characterisation.
-2. **MWPM, mis-specified model.** Given the uniform detector error model, while the data
-   comes from the correlated circuit. This is the realistic baseline: you calibrate a noise
-   model, it is wrong in the usual ways, and you decode with it anyway.
-3. **Neural decoder.** Learns from the data, so it is never told any noise model at all.
+1. MWPM with the correct model. It uses the detector error model of the circuit that
+   generates the data. On a device this model is not known exactly.
+2. MWPM with the uniform model. The data comes from the correlated circuit, so the model is
+   not correct.
+3. Neural decoder. It is trained with the data and does not receive a noise model.
 
-The interesting quantity is how each gap moves as noise departs from the matching model.
-Total noise is held constant across settings by the calibration in `noise.py`, so any change
-is attributable to structure rather than amount.
+The total noise is the same in all the settings (see noise.py), so the differences come from
+the structure of the noise.
 """
 
 from __future__ import annotations
@@ -50,10 +45,10 @@ EPOCHS = int(os.environ.get("QEC_EPOCHS", 8))
 
 
 def mwpm_errors(dem: stim.DetectorErrorModel, dets: np.ndarray, obs: np.ndarray) -> int:
-    """Decode with matching and count logical errors.
+    """Decode with MWPM and count the logical errors.
 
-    `dets` must be the flat detector array, not the reshaped time series, because pymatching
-    expects stim's native detector ordering.
+    `dets` should be the array of detectors before the reshape, because pymatching uses the
+    order of stim.
     """
     matching = pymatching.Matching.from_detector_error_model(dem)
     predicted = matching.decode_batch(dets)
@@ -68,10 +63,9 @@ def flat_shots(circuit: stim.Circuit, shots: int, seed: int) -> tuple[np.ndarray
 
 
 def main(architectures: list[str] | None = None) -> None:
-    """`architectures` restricts which decoders get (re)trained this run. Existing rows for
-    decoders not in this list are kept as-is rather than retrained - added when the
-    transformer decoder joined the other three, so its 12 new runs don't force redoing 36
-    already-good ones."""
+    """`architectures` selects the networks that are trained in this run. The recorded
+    results of the other ones are kept.
+    """
     trainmod.N_TRAIN, trainmod.N_VAL, trainmod.N_TEST = N_TRAIN, N_VAL, N_TEST
     trainmod.EPOCHS = EPOCHS
     device = pick_device()
@@ -136,7 +130,7 @@ def main(architectures: list[str] | None = None) -> None:
                 print(f"     {name:<8} {r.logical_error_rate:.5f} "
                       f"[{r.ci_low:.5f}, {r.ci_high:.5f}]  {r.train_seconds:>6.1f}s")
 
-            # Free per-experiment arrays and the MPS cache before the next config.
+            # Free the memory before the next experiment.
             del tr, va, te, adj
             if device.type == "mps":
                 torch.mps.empty_cache()

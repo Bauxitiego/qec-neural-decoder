@@ -1,12 +1,9 @@
-"""MWPM baseline and Gate 1.
+"""MWPM baseline and verification of the threshold.
 
-Gate 1 is blocking. Before any model exists, the classical decoder has to reproduce known
-surface code behaviour: below threshold, increasing the code distance lowers the logical
-error rate; above threshold it raises it; the crossing sits somewhere around half a percent
-to one percent for circuit-level noise.
-
-If that does not hold, the harness is wrong and no neural result computed on top of it would
-mean anything. This is the step that was skipped in an earlier project, and it cost a day.
+Before training a network, the classical decoder should show the known behaviour of the
+surface code. Below the threshold, a larger distance reduces the logical error rate, and
+above the threshold it increases it. With circuit-level noise, the threshold is
+approximately between 0.5% and 1%. Another result would indicate an error in the simulation.
 """
 
 from __future__ import annotations
@@ -22,8 +19,8 @@ import sinter
 sys.path.insert(0, str(Path(__file__).parent))
 from circuits import DISTANCES, ERROR_RATES, Config, build_circuit  # noqa: E402
 
-# QEC_RUNS_DIR lets CI and smoke runs write elsewhere. Reduced-shot runs writing to
-# the real runs/ directory would silently overwrite reported results with weaker ones.
+# QEC_RUNS_DIR changes the output folder. CI uses it, so its runs with fewer shots do not
+# replace the reported results.
 RUNS = Path(os.environ.get("QEC_RUNS_DIR",
                            Path(__file__).resolve().parent.parent / "runs"))
 MAX_SHOTS = int(os.environ.get("QEC_MAX_SHOTS", 200_000))
@@ -31,8 +28,9 @@ MAX_ERRORS = int(os.environ.get("QEC_MAX_ERRORS", 2_000))
 
 
 def wilson_interval(errors: int, shots: int, z: float = 1.96) -> tuple[float, float]:
-    """Wilson score interval. Normal approximation breaks down at the low error rates
-    that matter most here, which is exactly where the decoders have to be told apart."""
+    """Wilson score interval. The normal approximation is not adequate for the low error
+    rates of this study.
+    """
     if shots == 0:
         return (0.0, 1.0)
     p = errors / shots
@@ -77,8 +75,10 @@ def collect() -> list[dict]:
     return sorted(rows, key=lambda x: (x["p"], x["d"]))
 
 
-def check_gate_1(rows: list[dict]) -> bool:
-    """Distance should help below threshold and hurt above it, with a crossing between."""
+def check_threshold(rows: list[dict]) -> bool:
+    """Verify that a larger distance reduces the error below the threshold and increases it
+    above.
+    """
     by_p: dict[float, dict[int, dict]] = {}
     for row in rows:
         by_p.setdefault(row["p"], {})[row["d"]] = row
@@ -91,7 +91,7 @@ def check_gate_1(rows: list[dict]) -> bool:
         a, b = by_p[p].get(3), by_p[p].get(5)
         if not a or not b:
             continue
-        # Only call a direction when the intervals do not overlap.
+        # The error rates are considered different only when the intervals do not overlap.
         if b["ci_high"] < a["ci_low"]:
             verdict, sep = "distance helps", True
             helps.append(p)
@@ -109,17 +109,17 @@ def check_gate_1(rows: list[dict]) -> bool:
     print()
     ok = True
     if not helps:
-        print("FAIL  distance never helps. Below threshold, d=5 must beat d=3.")
+        print("FAIL  the larger distance never reduces the error rate")
         ok = False
     else:
         print(f"pass  distance helps at p = {', '.join(f'{x:g}' for x in helps)}")
 
     if not hurts:
-        print("WARN  distance never hurts, so the sweep may not reach above threshold.")
+        print("WARN  distance never hurts, so the error rates may all be below the threshold.")
     else:
         print(f"pass  distance hurts at p = {', '.join(f'{x:g}' for x in hurts)}")
         if max(helps) > min(hurts):
-            print("FAIL  helps and hurts regions overlap. There is no clean crossing.")
+            print("FAIL  the ranges below and above the threshold overlap")
             ok = False
         else:
             print(f"pass  threshold lies between p = {max(helps):g} and p = {min(hurts):g}")
@@ -142,6 +142,6 @@ if __name__ == "__main__":
             f"{r['logical_error_rate']:>12.5f}  [{r['ci_low']:.5f}, {r['ci_high']:.5f}]"
         )
 
-    ok = check_gate_1(rows)
-    print(f"\nGATE 1: {'PASS' if ok else 'FAIL'}")
+    ok = check_threshold(rows)
+    print(f"\nthreshold check: {'passed' if ok else 'failed'}")
     sys.exit(0 if ok else 1)

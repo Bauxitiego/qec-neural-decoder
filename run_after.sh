@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs once the main sweep finishes. Kept separate so the two do not contend for the GPU.
+# Run after the main experiments, because both use the GPU.
 set -e
 cd "$(dirname "$0")"
 PY=.venv/bin/python

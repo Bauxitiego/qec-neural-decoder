@@ -1,12 +1,11 @@
-"""Three decoder architectures, kept at comparable parameter counts.
+"""The four networks, with a similar number of parameters.
 
-All three take detection events shaped [batch, time, width] and emit one logit: did the
-logical observable flip. The padding mask is applied inside every model so that padded slots
-in the ragged first and last rounds cannot contribute signal.
+Their input is an array of detection events [batch, time, width] and their output is one
+logit, which indicates if the logical observable was flipped. All of them apply the mask, so
+the padded slots do not affect the result.
 
-Parameter counts are held within roughly a factor of two of each other. Comparing a large
-model to a small one and declaring an architecture winner would be measuring capacity, not
-inductive bias.
+The number of parameters of the largest network is limited to about twice the one of the
+smallest, in order to compare the architectures and not their size.
 """
 
 from __future__ import annotations
@@ -16,11 +15,10 @@ import torch.nn as nn
 
 
 class MLP(nn.Module):
-    """Flatten everything and learn. No structure, deliberately.
+    """MLP with all the detection events as one vector.
 
-    Exists to prove the training loop works and to establish what a model with zero
-    inductive bias achieves. If a structured model cannot beat this, its structure is not
-    earning its place.
+    It does not use the structure of the code, and it is the reference for the other
+    networks.
     """
 
     def __init__(self, time: int, width: int, hidden: int = 256, layers: int = 3):
@@ -42,12 +40,7 @@ class MLP(nn.Module):
 
 
 class ConvGRU(nn.Module):
-    """Convolve across detectors within a round, then recur over rounds.
-
-    This is the AlphaQubit shape at small scale: spatial structure handled by convolution,
-    temporal correlation by a recurrent layer. The surface code's syndrome history is a
-    genuine time series, so a model that reads it in order should beat one that does not.
-    """
+    """Convolution over the detectors of a round, followed by a GRU over the rounds."""
 
     def __init__(self, time: int, width: int, channels: int = 16, hidden: int = 96,
                  proj: int = 128):
@@ -59,10 +52,9 @@ class ConvGRU(nn.Module):
             nn.Conv1d(channels, channels, kernel_size=3, padding=1),
             nn.ReLU(),
         )
-        # Project the flattened per-round feature map rather than pooling over detectors.
-        # Pooling was tried first, to keep the GRU input independent of code distance, but
-        # it discards which detector fired and the model stalled well short of the MLP.
-        # A narrow conv plus a projection keeps position while holding parameters in range.
+        # The features of each round are projected with a linear layer. Pooling over the
+        # detectors was tested first, but it does not keep which detector had an event, and
+        # the results were worse than the MLP.
         self.project = nn.Linear(channels * width, proj)
         self.gru = nn.GRU(proj, hidden, batch_first=True, bidirectional=True)
         self.head = nn.Sequential(nn.Linear(hidden * 2, 64), nn.ReLU(), nn.Linear(64, 1))
@@ -80,12 +72,10 @@ class ConvGRU(nn.Module):
 
 
 class GNN(nn.Module):
-    """Message passing on the detector graph that MWPM matches on.
+    """Message passing on the graph of the detectors.
 
-    The adjacency comes from the detector error model: two detectors are joined when one
-    error mechanism flips both. Handing the network the same graph the classical decoder
-    uses makes the comparison about what each does with that structure, rather than about
-    who got better inputs.
+    Two detectors are connected when one error mechanism flips both. It is the same graph
+    that MWPM uses.
     """
 
     def __init__(self, time: int, width: int, adjacency: torch.Tensor,
@@ -95,11 +85,9 @@ class GNN(nn.Module):
         self.register_buffer("adj", adjacency)
         self.register_buffer("mask", torch.ones(time, width))
         self.embed = nn.Linear(1, channels)
-        # Learnable node identity. Without it every node looks the same to the network:
-        # its only feature is a 0 or 1, so the model can count how many detectors fired and
-        # see local neighbourhood shape, but not which detectors they were. Decoding needs
-        # to know where the error chain sits relative to the logical boundary, which is
-        # positional information. Omitting this pinned the GNN at the trivial-decoder floor.
+        # Learnable vector for each node. The feature of a node is only 0 or 1, so without
+        # this vector the network cannot distinguish the position of the detectors. Without
+        # it, the GNN had the same error rate as the trivial decoder.
         self.position = nn.Parameter(torch.zeros(time * width, channels))
         nn.init.normal_(self.position, std=0.02)
         self.self_w = nn.ModuleList(nn.Linear(channels, channels) for _ in range(layers))
@@ -116,14 +104,12 @@ class GNN(nn.Module):
         h = (self.embed((x * self.mask).reshape(b, -1, 1)) + self.position) * live
         for sw, nw, norm in zip(self.self_w, self.neigh_w, self.norms):
             message = torch.matmul(self.adj, h)
-            # Residual. Without it, repeated mean-aggregation over-smooths: after a few
-            # layers every node carries roughly the graph average and the sparse detection
-            # events that actually matter are gone.
+            # Residual connection. Without it, the nodes become very similar after several
+            # layers.
             h = h + torch.relu(norm(sw(h) + nw(message))) * live
             h = h * live
-        # Mean and max together. Detection events are sparse, usually a handful of ones
-        # among a hundred-plus detectors, so mean pooling alone dilutes the signal by the
-        # graph size. Max preserves the strongest node response.
+        # Mean and maximum of the nodes. There are few detection events in each shot, and
+        # the mean alone reduces their effect.
         denom = live.sum().clamp(min=1)
         mean_pool = h.sum(dim=1) / denom
         max_pool = h.masked_fill(live == 0, float("-inf")).amax(dim=1)
@@ -131,25 +117,18 @@ class GNN(nn.Module):
 
 
 class SyndromeTransformer(nn.Module):
-    """Self-attention within each round for global spatial correlation, a per-stabiliser
-    recurrent state carried across rounds by physical (x, y) identity.
+    """Self-attention between the detectors of a round, and a recurrent state for each
+    stabiliser between rounds.
 
-    ConvGRU's convolution only mixes neighbouring detectors; the GNN's message passing only
-    mixes detectors joined by a shared error mechanism. Neither lets a detector attend to
-    every other detector in the same round directly. A single physical fault can flip
-    detectors on opposite sides of the lattice through a long error chain, so both existing
-    models have to relay that correlation across several hops or several rounds. Attention
-    reaches all of them in one step - the specific idea AlphaQubit adds on top of what
-    ConvGRU and the GNN already do here.
+    In the ConvGRU and the GNN, the information of two distant detectors needs several
+    layers or rounds to be combined. With attention, all the detectors of a round are
+    combined in one step. This is based on AlphaQubit.
 
-    Recurrent state is indexed by canonical physical slot (see
-    circuits.padded_coordinate_slots), not by raw array position: the first and last rounds
-    carry fewer detectors than the middle ones, so array index does not track physical
-    identity across a width change
-    (test_pipeline.py::test_coordinate_index_desyncs_from_naive_local_index proves this
-    directly, Gate A). And the recurrence is per-slot, not pooled - ConvGRU's own docstring
-    already found that pooling before the recurrent update discards which detector fired and
-    stalls training, so this doesn't repeat that mistake.
+    The state is stored by the position of the stabiliser (see
+    circuits.padded_coordinate_slots) and not by the index in the array, because the first
+    and last rounds have fewer detectors (see
+    test_coordinate_index_desyncs_from_naive_local_index in test_pipeline.py). Each
+    stabiliser has its own state, without pooling.
     """
 
     def __init__(self, time: int, width: int, coord_slots: torch.Tensor, n_canonical: int,
@@ -160,8 +139,8 @@ class SyndromeTransformer(nn.Module):
         self.register_buffer("mask", torch.ones(time, width))
         self.register_buffer("coord_slots", coord_slots.long())  # [time, width]
         self.embed = nn.Linear(1, channels)
-        # Per-physical-location identity, same reasoning as the GNN's `position`: attention
-        # has no inherent sense of which detector is which, only what it currently contains.
+        # Learnable vector for each position, as in the GNN. Attention does not use the
+        # order of the detectors.
         self.position = nn.Parameter(torch.zeros(n_canonical, channels))
         nn.init.normal_(self.position, std=0.02)
         self.rounds = nn.ModuleList(
@@ -186,7 +165,7 @@ class SyndromeTransformer(nn.Module):
             round_mask = self.mask[step].bool()  # [width]
             if not round_mask.any():
                 continue
-            slots = self.coord_slots[step]  # [width] canonical index per padded position
+            slots = self.coord_slots[step]  # [width] position index of each slot
 
             h = self.embed(x[:, step, :].unsqueeze(-1)) + self.position[slots]
             key_padding_mask = ~round_mask.unsqueeze(0).expand(b, -1)  # True = ignore
@@ -194,10 +173,8 @@ class SyndromeTransformer(nn.Module):
                 h = layer(h, src_key_padding_mask=key_padding_mask)
             h = h * round_mask.view(1, -1, 1)
 
-            # Scatter this round's output onto persistent state by physical slot, not array
-            # position - a round that skips a stabiliser leaves its state untouched rather
-            # than resetting it, since not being measured this round isn't evidence its state
-            # should change.
+            # The output of the round updates the state of its stabilisers. The state of a
+            # stabiliser that is not measured in the round does not change.
             real_positions = round_mask.nonzero(as_tuple=True)[0]
             real_slots = slots[real_positions]
             prev = state[:, real_slots, :].reshape(-1, self.channels)
@@ -236,11 +213,9 @@ ARCHITECTURES = ("mlp", "convgru", "gnn", "transformer")
 if __name__ == "__main__":
     for time, width in ((4, 8), (6, 24)):
         adj = torch.eye(time * width)
-        # No real circuit here, deliberately - this block is a parameter-budget sanity check,
-        # not a correctness check (Gate A already covers correctness with real coordinates).
-        # Treating every padded position as its own canonical slot is the conservative
-        # choice: it upper-bounds the position table's size rather than flattering the
-        # transformer's parameter count with a smaller, coincidentally-favourable one.
+        # This block only compares the number of parameters, so there is no circuit. Each
+        # slot is considered a different position, which gives the maximum size of the
+        # position table.
         coord_slots = torch.arange(time * width).reshape(time, width)
         n_canonical = time * width
         print(f"time={time} width={width}")

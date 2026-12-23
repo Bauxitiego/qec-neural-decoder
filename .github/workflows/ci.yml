@@ -25,19 +25,18 @@ jobs:
       - name: Unit tests
         run: pytest tests/ -q
 
-      # The gates are the project's real correctness claim, so CI runs them rather than
-      # only the unit tests. Shot counts are reduced so a run finishes in minutes; the
-      # thresholds they check are qualitative and hold at this sample size.
-      - name: Gate 1, MWPM baseline reproduces surface code behaviour
+      # The checks of the baseline and the labels run with fewer shots, so they finish in
+      # minutes.
+      - name: MWPM baseline
         env:
           QEC_MAX_SHOTS: "20000"
           QEC_MAX_ERRORS: "400"
         run: QEC_RUNS_DIR=$RUNNER_TEMP/ci-runs python src/baseline.py
 
-      - name: Gate 2, labels and alignment
+      - name: Labels
         env:
           QEC_MAX_SHOTS: "20000"
-        run: QEC_RUNS_DIR=$RUNNER_TEMP/ci-runs python src/gate2.py
+        run: QEC_RUNS_DIR=$RUNNER_TEMP/ci-runs python src/label_check.py
 
-      - name: Circuit invariants
+      - name: Circuits
         run: python src/circuits.py

@@ -1,12 +1,7 @@
-"""Training data and the detector graph.
+"""Training data and graph of the detectors.
 
-Shots are drawn fresh from stim rather than cached to disk. Sampling a million shots of a
-distance-5 memory circuit takes under a second, so caching would trade a real correctness
-risk (stale files silently reused after a circuit change) for no meaningful speedup.
-
-Train, validation and test use different seeds. Samples are i.i.d. draws from a simulator,
-so there is no leakage in the usual sense, but distinct seeds make the split explicit and
-reproducible.
+The shots are generated with stim in each run. A million shots at distance 5 take less than
+a second, so they are not saved. The training, validation and test data use different seeds.
 """
 
 from __future__ import annotations
@@ -60,16 +55,14 @@ def make_dataset(
 
 
 def detector_graph(cfg: Config, circuit: stim.Circuit | None = None) -> np.ndarray:
-    """Adjacency over padded [time, width] slots, derived from the detector error model.
+    """Adjacency matrix of the padded slots, from the detector error model.
 
-    Two detectors are connected when some single error mechanism flips both of them. That is
-    exactly the graph MWPM matches on, so giving the GNN the same structure makes the
-    comparison about what each method does with the graph rather than about who was handed a
-    better one.
+    Two detectors are connected when one error mechanism flips both. MWPM uses the same
+    graph.
 
-    Returns a dense [n_slots, n_slots] float32 adjacency, row-normalised, with self-loops.
-    Slot ordering matches the flattened [time, width] layout from `to_time_series`, and
-    padded slots stay isolated.
+    Returns a float32 matrix [n_slots, n_slots], normalised by row and with self-loops. The
+    order of the slots is the one of `to_time_series`, and the padded slots are not
+    connected to the others.
     """
     circuit = circuit if circuit is not None else build_circuit(cfg)
     dem = circuit.detector_error_model(decompose_errors=True)
@@ -78,7 +71,7 @@ def detector_graph(cfg: Config, circuit: stim.Circuit | None = None) -> np.ndarr
     width = max(len(g) for g in groups)
     n_slots = len(groups) * width
 
-    # Map a stim detector index onto its padded slot index.
+    # Relation between the index of a detector in stim and its padded slot.
     slot_of: dict[int, int] = {}
     for t, indices in enumerate(groups):
         for j, det in enumerate(indices):

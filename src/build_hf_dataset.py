@@ -1,21 +1,15 @@
-"""Build an ML-ready Hugging Face dataset from Google's surface code release.
+"""Build a Hugging Face dataset from the surface code data published by Google.
 
-Google's data is excellent and almost unusable from a machine learning workflow. It ships as
-bit-packed `.b8` files spread across 130 directories, keyed by a naming convention, with the
-detector layout recoverable only by parsing the accompanying stim circuits. Loading it means
-knowing what a detector error model is before you can look at a single label.
+The original data is in bit-packed `.b8` files in 130 folders, and the position of the
+detectors has to be read from the stim circuits. This script converts it to parquet files.
+Each row contains the detection events, the label, the information needed to recover the
+rounds, and the predictions of the three decoders published by Google.
 
-This converts it into something you can `load_dataset` and train on in five lines, without
-losing anything: every shot keeps its ground-truth label, the reshaping metadata needed to
-recover the time-series structure, and the predictions from all three decoders Google ran, so
-baselines come for free rather than requiring a decoder install.
+Source: Google Quantum AI, "Suppressing quantum errors by scaling a surface code logical
+qubit", Nature 614, 676-681 (2023). https://zenodo.org/records/6804040, CC-BY-4.0. The
+attribution is in the dataset card.
 
-Source data: Google Quantum AI, "Suppressing quantum errors by scaling a surface code logical
-qubit", Nature 614, 676-681 (2023). https://zenodo.org/records/6804040, CC-BY-4.0.
-Redistribution is explicitly permitted with attribution; the dataset card carries it.
-
-Splits use the same seed as the rest of this project, so numbers here and in the repo are
-directly comparable.
+The seed of the splits is the same as in the rest of the project.
 """
 
 from __future__ import annotations
@@ -73,9 +67,8 @@ def build() -> None:
         flat = series.reshape(series.shape[0], -1)
         preds = read_predictions(exp.directory, len(obs))
 
-        # Shots are shuffled before splitting. Device shots arrive in acquisition order and
-        # calibration drifts over a run, so an unshuffled split would put different periods
-        # of the experiment in train and test.
+        # The shots are shuffled before the division. They are stored in the order of the
+        # measurements, and the calibration of the device can change with time.
         order = rng.permutation(len(obs))
         a = int(len(order) * TRAIN_FRAC)
         b = int(len(order) * (TRAIN_FRAC + VAL_FRAC))

@@ -1,11 +1,8 @@
-"""Figures for the blog posts, generated from the real pipeline.
+"""Figures for the blog posts, generated from sampled data and from the detector error
+model.
 
-Every figure here is drawn from actual sampled data or the actual detector error model. None
-of them are schematics of what the data might look like. That matters because the whole point
-of the posts is that this problem has a shape people cannot picture, and a drawing of an
-imagined shape would defeat it.
-
-Output goes to figures/. Run after the gates pass.
+They are saved in figures/. The checks in baseline.py and label_check.py should be run
+first.
 """
 
 from __future__ import annotations
@@ -38,16 +35,12 @@ plt.rcParams.update({
 
 
 def fig_syndrome(cfg: Config = Config(5, 5, 0.005), n_shots: int = 4) -> None:
-    """What the input actually is: four real shots as [rounds, detectors] binary images.
-
-    This is the figure I wanted when I started. Every explanation of surface code decoding
-    describes the syndrome in words; almost none show one.
-    """
+    """Detection events of four shots, as images with the shape [rounds, detectors]."""
     dets, obs = sample(cfg, shots=400, seed=3)
     series, mask = to_time_series(dets, cfg)
     widths = [len(g) for g in detector_rounds(cfg)]
 
-    # Pick shots with some signal, and one flipped and one clean for contrast.
+    # Two shots without a logical flip and two with it, all of them with some events.
     weights = series.reshape(len(series), -1).sum(axis=1)
     flipped = np.flatnonzero((obs[:, 0] == 1) & (weights > 2))[:2]
     clean = np.flatnonzero((obs[:, 0] == 0) & (weights > 2))[:2]
@@ -70,8 +63,8 @@ def fig_syndrome(cfg: Config = Config(5, 5, 0.005), n_shots: int = 4) -> None:
                for c in (QUIET, FIRED, PAD)]
     fig.legend(handles, ["quiet", "fired", "padding (no detector)"],
                loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.02))
-    fig.suptitle(f"Four real shots, distance {cfg.distance}, p={cfg.p:g}\n"
-                 f"rounds are ragged: widths {widths}", fontsize=11)
+    fig.suptitle(f"Four shots, distance {cfg.distance}, p={cfg.p:g}\n"
+                 f"detectors in each round: {widths}", fontsize=11)
     fig.tight_layout(rect=[0, 0.06, 1, 1])
     fig.savefig(FIGS / "syndrome_shots.png", dpi=160, bbox_inches="tight")
     plt.close(fig)
@@ -79,11 +72,10 @@ def fig_syndrome(cfg: Config = Config(5, 5, 0.005), n_shots: int = 4) -> None:
 
 
 def fig_matching_graph(cfg: Config = Config(3, 3, 0.01)) -> None:
-    """The graph matching actually decodes on, drawn from the real detector error model.
+    """Graph used by MWPM, from the detector error model.
 
-    Nodes are detectors placed by their true space-time coordinates. Edges are error
-    mechanisms. One real shot's detection events are highlighted, which is what matching has
-    to pair up.
+    The nodes are the detectors, placed by their coordinates in space and time, and the
+    edges are the error mechanisms. The detection events of one shot are marked.
     """
     circuit = build_circuit(cfg)
     dem = circuit.detector_error_model(decompose_errors=True)
@@ -104,7 +96,7 @@ def fig_matching_graph(cfg: Config = Config(3, 3, 0.01)) -> None:
         if len(group) == 2:
             edges.add(tuple(sorted(group)))
 
-    # Space-time layout: x from the spatial coordinate, y from the round.
+    # x is the spatial coordinate and y is the round.
     pos = {d: (c[0] + 0.35 * c[-1], -c[-1]) for d, c in coords.items()}
 
     dets, obs = sample(cfg, shots=300, seed=11)
@@ -139,7 +131,7 @@ def fig_matching_graph(cfg: Config = Config(3, 3, 0.01)) -> None:
 
 
 def _mechanism_sizes(circuit) -> tuple[list[int], list[float]]:
-    """How many detectors each error mechanism flips, and with what probability."""
+    """Number of detectors flipped by each error mechanism, and its probability."""
     dem = circuit.detector_error_model(decompose_errors=False)
     sizes, probs = [], []
     for instruction in dem.flattened():
@@ -153,21 +145,14 @@ def _mechanism_sizes(circuit) -> tuple[list[int], list[float]]:
 
 
 def fig_model_mismatch(cfg: Config = Config(3, 3, 0.005)) -> None:
-    """The blind spot, shown as what matching is told versus what is true.
+    """Comparison between the noise model given to MWPM and the one that generates the data.
 
-    Matching decodes on a graph whose edges are error mechanisms flipping exactly two
-    detectors. A first attempt at this figure plotted detector-detector correlation under
-    both regimes and showed almost nothing, because at matched total noise the base rate
-    falls and the code's own geometry dominates the correlation either way. The mismatch is
-    not visible in pairwise correlation; it is visible in the error model itself.
+    Left: number of detectors flipped by each mechanism. A mechanism with more than two
+    detectors is not an edge of the graph and has to be decomposed. Both regimes have this
+    type of mechanism, and the correlated circuit has more.
 
-    Left: how many detectors each mechanism flips. Mechanisms above two have no single edge
-    and must be decomposed. Both regimes have them, which is worth stating plainly: this is
-    not a property unique to correlated noise, only one the correlated circuit has more of.
-
-    Right: where the mismatch actually bites. The uniform model matching is handed assigns a
-    handful of discrete probabilities. The correlated circuit's mechanisms are spread across
-    orders of magnitude. Matching is solving the right problem with the wrong weights.
+    Right: probabilities of the mechanisms. In the uniform model they have a few different
+    values, and in the correlated circuit they cover several orders of magnitude.
     """
     strong = NoiseB(1.75, 0.0015)
     circ_b, scale = calibrated_circuit(cfg, strong)
@@ -184,13 +169,12 @@ def fig_model_mismatch(cfg: Config = Config(3, 3, 0.005)) -> None:
         ax1.bar(np.arange(1, top + 1) + off, counts, width=0.36,
                 color=colour, edgecolor=INK, linewidth=0.5, label=label)
     ax1.axvspan(2.5, top + 0.6, color="#F3E7E2", zorder=0)
-    # Shading marks mechanisms with no single edge. A text label here collided with the
-    # tick labels at every placement tried, and the title already says it.
+    # The shaded area marks the mechanisms with more than two detectors.
     ax1.set_xlabel("detectors flipped by one error mechanism")
     ax1.set_ylabel("mechanisms")
     ax1.set_xticks(range(1, top + 1))
     ax1.legend(frameon=False, fontsize=9, loc="upper left")
-    ax1.set_title("Both regimes have mechanisms matching cannot\nrepresent exactly. Correlated noise has more.", fontsize=10)
+    ax1.set_title("Detectors flipped by each mechanism", fontsize=10)
 
     ax2.hist(np.log10(probs_a), bins=40, color=TEAL, alpha=0.75,
              label="uniform (regime A)", edgecolor="none")
@@ -199,14 +183,14 @@ def fig_model_mismatch(cfg: Config = Config(3, 3, 0.005)) -> None:
     ax2.set_xlabel("log10 mechanism probability")
     ax2.set_ylabel("mechanisms")
     ax2.legend(frameon=False, fontsize=9)
-    ax2.set_title("The actual mis-specification: matching is handed\nthe green weights while orange generated the data", fontsize=10)
+    ax2.set_title("Probability of the mechanisms", fontsize=10)
 
     for ax in (ax1, ax2):
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
 
     fig.suptitle(
-        f"What matching is told versus what generated the data "
+        f"Uniform and correlated noise models "
         f"(base rate scaled x{scale:.2f} so total noise matches)", fontsize=11)
     fig.tight_layout(rect=[0, 0.06, 1, 0.90])
     fig.savefig(FIGS / "model_mismatch.png", dpi=160, bbox_inches="tight")
@@ -219,7 +203,7 @@ def fig_model_mismatch(cfg: Config = Config(3, 3, 0.005)) -> None:
 
 if __name__ == "__main__":
     FIGS.mkdir(exist_ok=True)
-    print("generating figures from real data:")
+    print("generating figures:")
     fig_syndrome()
     fig_matching_graph()
     fig_model_mismatch()
@@ -228,7 +212,9 @@ if __name__ == "__main__":
 
 
 def fig_results() -> None:
-    """The two figures post 3 is built around: the crossover and the budget curve."""
+    """Figures of the third post: effect of the noise model and of the number of training
+    shots.
+    """
     import json
     res = json.loads((Path(__file__).resolve().parent.parent / "runs" / "RESULTS.json").read_text())
     probe = json.loads((Path(__file__).resolve().parent.parent / "runs" / "budget_probe.json").read_text())
@@ -248,13 +234,11 @@ def fig_results() -> None:
     ax1.plot(xs, net, "^--", color=ACCENT, label="neural decoder (no model)", ms=8)
     ax1.set_xticks(xs); ax1.set_xticklabels([labels[i] for i in xs], fontsize=8)
     ax1.set_ylabel("logical error rate")
-    ax1.set_title("Distance 3, total noise identical across every point", fontsize=10)
+    ax1.set_title("Distance 3, same total noise", fontsize=10)
     ax1.legend(frameon=False, fontsize=9)
     ax1.grid(alpha=0.25, axis="y")
 
-    # Colour encodes distance, which is the variable that matters here; marker encodes
-    # architecture. A first version coloured by architecture and left distance to line style,
-    # which made the legend unreadable at print size.
+    # The colour is the distance and the marker is the architecture.
     for d, colour in ((3, TEAL), (5, FIRED)):
         for arch, mark in (("mlp", "o"), ("convgru", "s")):
             pts = sorted([r for r in probe if r["d"] == d and r["arch"] == arch],
@@ -267,7 +251,7 @@ def fig_results() -> None:
     ax2.text(1.3e5, 1.08, "parity with matching", fontsize=8, color=INK)
     ax2.set_xscale("log"); ax2.set_yscale("log")
     ax2.set_xlabel("training shots"); ax2.set_ylabel("error rate / matching")
-    ax2.set_title("Distance 5 is still improving where distance 3 has stopped", fontsize=10)
+    ax2.set_title("Ratio to matching and training shots", fontsize=10)
     ax2.legend(frameon=False, fontsize=8)
     ax2.grid(alpha=0.25, which="both")
 

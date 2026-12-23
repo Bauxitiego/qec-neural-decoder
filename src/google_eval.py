@@ -1,20 +1,15 @@
-"""Train the same architectures on real Sycamore data and compare to Google's decoders.
+"""Train the networks with the Sycamore data and compare them with the decoders used by
+Google.
 
-This is the only part of the project that touches hardware measurements. Everything else is
-simulated, and simulation is where a decoder can look good for reasons that do not survive
-contact with a real device.
+The baselines are the predictions published with the data.
 
-The comparison is unusually clean because Google shipped their own decoders' predictions
-alongside the data. The baselines here are their published outputs, not a reimplementation,
-so a disagreement cannot be blamed on how someone else's decoder was configured.
+The results have the following limitations:
 
-Caveats that belong on any number this produces:
-
-- 50,000 shots per experiment, split three ways. That is two orders of magnitude less
-  training data than the simulated runs, and it caps how well any model can do.
-- One device, one calibration, one point in time. No error-rate sweep exists.
-- Correlated matching and tensor network contraction are strong baselines. Tensor network
-  contraction is close to optimal for these circuits, so losing to it is expected.
+- Each experiment has 50,000 shots in total for training, validation and test, which is
+  fewer than in the simulations.
+- The data comes from one device, and there is no sweep of the error rate.
+- Correlated matching and tensor network contraction are strong baselines. The second one is
+  close to optimal for these circuits.
 """
 
 from __future__ import annotations
@@ -52,19 +47,18 @@ SEED = 20260806
 
 
 def detector_graph(exp) -> np.ndarray:
-    """Adjacency over padded slots, from the device circuit's detector error model.
+    """Adjacency matrix of the padded slots, from the detector error model of the device.
 
-    Same construction as the simulated path: two detectors are joined when one error
-    mechanism flips both. Derived from Google's noisy circuit, so it reflects the device's
-    calibrated error model rather than an idealised one.
+    Two detectors are connected when one error mechanism flips both, as in the simulations.
+    The noisy circuit is the one published by Google.
     """
     circuit = stim.Circuit.from_file(exp.directory / "circuit_noisy.stim")
     try:
         dem = circuit.detector_error_model(decompose_errors=True)
     except ValueError:
-        # Real device models contain mechanisms that do not decompose into matchable edges.
-        # The graph is only used as a message-passing prior, so an undecomposed model is
-        # acceptable here even though pymatching would reject it.
+        # Some mechanisms of the device cannot be decomposed into edges for matching. The
+        # graph is only used by the GNN, so the model without decomposition is adequate
+        # here.
         dem = circuit.detector_error_model(decompose_errors=False)
 
     groups = detector_rounds(exp)
@@ -105,9 +99,9 @@ def detector_graph(exp) -> np.ndarray:
 
 
 def split_shots(series: np.ndarray, obs: np.ndarray, mask: np.ndarray):
-    """Shuffle once with a fixed seed, then split. Device shots arrive in acquisition order,
-    which can drift with calibration, so an unshuffled split would train and test on
-    different periods of the run."""
+    """Shuffle the shots with a fixed seed and divide them. They are stored in the order of
+    the measurements, and the calibration of the device can change with time.
+    """
     rng = np.random.default_rng(SEED)
     order = rng.permutation(series.shape[0])
     n = len(order)
@@ -118,8 +112,9 @@ def split_shots(series: np.ndarray, obs: np.ndarray, mask: np.ndarray):
 
 
 def main(architectures: list[str] | None = None) -> None:
-    """`architectures` restricts which decoders get (re)trained this run - same reasoning as
-    regime_b.main: existing rows for decoders not in this list are kept, not retrained."""
+    """`architectures` selects the networks that are trained in this run. The recorded
+    results of the other ones are kept.
+    """
     trainmod.EPOCHS = EPOCHS
     device = pick_device()
     architectures = architectures if architectures is not None else list(ARCHITECTURES)
@@ -147,8 +142,7 @@ def main(architectures: list[str] | None = None) -> None:
         dets, obs = load(exp)
         series, mask = to_time_series(dets, exp)
         (tr, va, te), idx_test = split_shots(series, obs, mask)
-        # Gate 3: every decoder is scored on the identical held-out shots. Google's
-        # predictions cover all 50,000, including the ones the networks train on.
+        # All the decoders are evaluated on the same test shots.
         refs = reference_decoders(exp, obs, idx_test)
 
         print(f"{exp.directory.name}  d={exp.distance} rounds={exp.rounds}  "
@@ -223,7 +217,7 @@ def main(architectures: list[str] | None = None) -> None:
             })
             have.add((exp.distance, exp.rounds, "trivial"))
 
-        # Free per-experiment arrays and the MPS cache before the next config.
+        # Free the memory before the next experiment.
         del tr, va, te, adj
         if device.type == "mps":
             torch.mps.empty_cache()
