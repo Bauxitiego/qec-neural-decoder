@@ -26,31 +26,23 @@ configs:
         path: test.parquet
 ---
 
-# Surface code syndromes, ML-ready
+# Surface code syndromes from Google Sycamore
 
-Real quantum error correction data from Google Quantum AI's Sycamore processor, reshaped so
-you can train a model on it without knowing what a detector error model is.
+This dataset contains measurements of quantum error correction from the Sycamore processor of Google Quantum AI,
+in a format that can be used directly to train a model. The measurements are not new. They were published by
+Google under CC BY 4.0 together with the 2023 Nature article cited below. The changes made here are a table with
+one row for each shot, fixed splits, the information needed to reshape each row, and the predictions of the
+decoders published by Google.
 
-**This is a reformatting, not new data.** The measurements are Google's, released under
-CC-BY-4.0 alongside their 2023 Nature paper. What is added here is structure: a flat schema,
-fixed splits, reshaping metadata, and the published decoder predictions bundled per shot.
+The original data is given as bit-packed `.b8` files in 130 folders. In order to recover the order of the
+measurements in time, the coordinates of the detectors have to be read from the `stim` circuits. In this version
+that step is already done.
 
-## Why this exists
+## Task
 
-The original release is excellent and nearly unusable from a machine learning workflow. It
-ships as bit-packed `.b8` files across 130 directories keyed by a naming convention, and
-recovering the time-series structure means parsing the accompanying `stim` circuits to read
-detector coordinates. You need to understand quantum error correction before you can look at
-a single label.
-
-Decoding a surface code is, stripped of physics, binary sequence classification on sparse
-binary channels with exact labels. That should be accessible to anyone who trains models.
-This dataset makes it so.
-
-## The task
-
-Each row is one experimental shot. The input is a syndrome: a multi-channel binary time
-series of parity-check measurements. The label is whether the logical qubit ended up flipped.
+Each row is one shot of an experiment. The input is the syndrome, a binary time series with the parity
+measurements of each round. The label says whether the logical qubit was flipped. The task is therefore a binary
+classification of sequences.
 
 ```python
 from datasets import load_dataset
@@ -62,31 +54,31 @@ syndrome = np.array(row["syndrome"], np.uint8).reshape(row["time_steps"], row["w
 label = row["label"]
 ```
 
-## Fields
+## Columns
 
-| Field | Type | Description |
+| Column | Type | Description |
 |---|---|---|
-| `experiment` | string | Source directory name, e.g. `surface_code_bZ_d5_r25_center_5_5` |
+| `experiment` | string | Name of the original folder, for example `surface_code_bZ_d5_r25_center_5_5` |
 | `basis` | string | Memory basis, `X` or `Z` |
 | `distance` | int8 | Code distance, 3 or 5 |
-| `rounds` | int16 | Syndrome extraction rounds, odd values 1 to 25 |
-| `time_steps` | int8 | First dimension of the reshaped syndrome, always `rounds + 1` |
-| `width` | int16 | Second dimension, the widest round |
-| `round_widths` | list[uint8] | Real detectors per time step, for reconstructing the mask |
-| `syndrome` | list[uint8] | Flattened `[time_steps, width]`, zero-padded |
-| `label` | uint8 | Ground truth: did the logical observable flip |
-| `pymatching` | uint8 | Minimum-weight perfect matching prediction |
-| `correlated_matching` | uint8 | Correlated matching prediction |
-| `tensor_network` | uint8 | Tensor network contraction prediction, null where not run |
+| `rounds` | int16 | Number of rounds, odd values from 1 to 25 |
+| `time_steps` | int8 | First dimension of the syndrome, equal to `rounds + 1` |
+| `width` | int16 | Second dimension of the syndrome, equal to the size of the widest round |
+| `round_widths` | list[uint8] | Number of detectors in each time step |
+| `syndrome` | list[uint8] | Syndrome as a flat list of size `time_steps * width`, padded with zeros |
+| `label` | uint8 | 1 if the logical qubit was flipped |
+| `pymatching` | uint8 | Prediction of minimum-weight perfect matching |
+| `correlated_matching` | uint8 | Prediction of correlated matching |
+| `tensor_network` | uint8 | Prediction of the tensor network decoder, null where it was not run |
 
-### Padding matters
+### Padding
 
-Rounds are **ragged**. The first time step carries only the stabilisers of the memory basis
-and the last comes from the data qubit measurements, so both are half the width of the
-middle rounds. A distance-5, 25-round experiment has widths `[12, 24, 24, ..., 24, 12]`.
+The rounds do not have the same number of detectors. The first time step only has the stabilisers of the memory
+basis, and the last one comes from the measurement of the data qubits. Both have half the width of the other
+rounds. For example, the widths at distance 5 with 25 rounds are `[12, 24, 24, ..., 24, 12]`.
 
-Rows are right-padded to the widest round, so some slots are structurally empty. Use
-`round_widths` to build a mask and make sure padding cannot reach your model's output:
+The shorter rounds are padded with zeros on the right. These zeros are different from a detector that did not
+detect an event, and a model should not use them. The mask can be obtained from `round_widths`:
 
 ```python
 mask = np.zeros((row["time_steps"], row["width"]), np.uint8)
@@ -94,13 +86,10 @@ for t, w in enumerate(row["round_widths"]):
     mask[t, :w] = 1
 ```
 
-A padded zero and an observed no-detection are different things. Treating them as the same
-is a silent bug, and it will not show up as a training failure.
+## Reference decoders
 
-## Baselines come with the data
-
-Google ran three decoders and published their per-shot predictions, so you can compute the
-numbers you need to beat without installing a decoder:
+Google published the predictions of three decoders for each shot. Their error rates can be calculated without
+installing a decoder:
 
 ```python
 import numpy as np
@@ -110,7 +99,8 @@ for name in ("pymatching", "correlated_matching"):
     print(name, (np.array(sub[name]) != label).mean())
 ```
 
-On distance 5, 25 rounds, basis Z, test split (10,000 shots):
+The next table shows the logical error rates at distance 5 with 25 rounds in the Z basis, for the 10,000 shots of
+the test split.
 
 | Decoder | Logical error rate |
 |---|---|
@@ -118,21 +108,10 @@ On distance 5, 25 rounds, basis Z, test split (10,000 shots):
 | pymatching | 0.4399 |
 | Correlated matching | 0.4028 |
 
-Those look high because 25 rounds accumulate error. The meaningful quantity is error per
-round, and the meaningful comparison is against these baselines rather than against zero.
-
-**Correlated matching and tensor network contraction are strong.** Tensor network contraction
-is close to optimal for these circuits. Beating pymatching is a reasonable target; beating
-tensor network contraction is not, and a paper claiming to would need extraordinary evidence.
+The values are high because the errors accumulate during the 25 rounds. The tensor network decoder is close to
+optimal for these circuits, and it is a more difficult reference than pymatching.
 
 ## Splits
-
-70 / 10 / 20 train, validation, test, stratified within each experiment and shuffled with a
-fixed seed (20260806) before splitting.
-
-The shuffle is deliberate. Device shots arrive in acquisition order and calibration drifts
-over a run, so an unshuffled split would train on one period of the experiment and test on
-another, which measures drift rather than decoding.
 
 | Split | Rows |
 |---|---|
@@ -140,23 +119,25 @@ another, which measures drift rather than decoding.
 | validation | 650,000 |
 | test | 1,300,000 |
 
-130 experiments: two bases, distances 3 and 5, odd round counts 1 through 25, and for
-distance 3 four different positions on the chip.
+The proportions are 70%, 10% and 20% inside each experiment. The shots were shuffled with a fixed seed (20260806)
+before the split. The original order is the order of acquisition, and the calibration of the device changes with
+time. Without shuffling, the training and test data would come from different periods.
+
+There are 130 experiments: two bases, distances 3 and 5, and odd numbers of rounds from 1 to 25. The distance 3
+experiments were made in four positions of the chip.
 
 ## Limitations
 
-- One device, one calibration window, mid-2022. Error rates on current hardware are lower.
-- Distance 3 and 5 only. The 2024 follow-up reached distance 7 below threshold; that data is
-  a separate release and is not included here.
-- 50,000 shots per experiment. Ample for evaluation, thin for training large models.
-- No sweep over physical error rate. The device has the error rates it has.
-- The four distance-3 chip positions have genuinely different noise. Pooling them trains a
-  decoder that is worse on each than a per-position decoder would be. That is a real effect
-  worth measuring, not a defect.
+- The data comes from one device in 2022. The error rates of current devices are lower.
+- Only distances 3 and 5 are included. The experiment at distance 7 (2024) is a different release.
+- Each experiment has 50,000 shots, which is a small number for training large models.
+- The physical error rate cannot be changed, because the data comes from a real device.
+- The four positions at distance 3 have different noise. A decoder trained with all of them together can be worse
+  than one decoder for each position.
 
 ## Citation
 
-Cite the original data. This dataset is a reformatting and claims no measurement credit.
+The original article should be cited when this data is used.
 
 ```bibtex
 @article{google2023suppressing,
@@ -170,13 +151,11 @@ Cite the original data. This dataset is a reformatting and claims no measurement
 }
 ```
 
-Original data: [zenodo.org/records/6804040](https://zenodo.org/records/6804040), CC-BY-4.0.
+The original data is in [zenodo.org/records/6804040](https://zenodo.org/records/6804040).
 
 ## License
 
-CC-BY-4.0, inherited from the source release. Attribution to Google Quantum AI is required.
+CC BY 4.0, the same license as the original data. Attribution to Google Quantum AI is required.
 
-## Related
-
-Conversion code, training code, and a study of when learned decoders beat matching:
-[github.com/Bauxitiego/qec-neural-decoder](https://github.com/Bauxitiego/qec-neural-decoder)
+The conversion and training code is on [GitHub](https://github.com/Bauxitiego/qec-neural-decoder), and the trained models are in
+[Bauxitiego/surface-code-neural-decoder](https://huggingface.co/Bauxitiego/surface-code-neural-decoder).
